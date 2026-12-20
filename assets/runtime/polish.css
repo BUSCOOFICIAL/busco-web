@@ -1,0 +1,14 @@
+
+.nav-action-card.radar-link strong{display:flex!important;align-items:center;gap:6px;color:#ff88e1!important;letter-spacing:.08em;text-shadow:none!important}
+.radar-link svg{height:16px;width:16px;margin-block:-2px;filter:drop-shadow(0 0 4px #21bbff55)}
+#buscoCinematicIntro .busco-intro-card>svg{display:none}
+#buscoCinematicIntro .busco-intro-card.is-radar.show{pointer-events:auto;cursor:pointer;border-color:#1aa3be}
+#buscoCinematicIntro .is-radar.show>svg{display:block;position:absolute;right:13px;top:10px}
+body .nav-shell.nav-shell-v52 .nav-action-card:not(:hover),body .bc-card:not(:hover),body .world-card:not(:hover){box-shadow:0 6px 26px #0004!important}
+body .bc-card .bc-badges span,body .bc-card small,body .nav-action-card small{letter-spacing:.015em;text-shadow:none!important}
+body .bc-card .bc-card-desc{line-height:1.55}
+body .bc-card .bc-card-reason{border-color:#37556c70!important}
+body .bc-card :is(h3,.bc-avatar){text-shadow:none!important}
+body #buscoPartnerFloat:not(:hover),body #buscoPartnerFloat:before,body #buscoPartnerFloat:after{animation:none!important}
+body .nav-shell.nav-shell-v52 .nav-action-card small{color:#acbdce!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}body .track,body .nav-action-card:before,body .nav-action-card:after{animation:none!important}}

@@ -1,0 +1,38 @@
+name: Publicar páginas verificadas de Radar
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [busco-radar]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: busco-pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    if: vars.BUSCO_PAGES_ACTIVE == 'yes'
+    environment: github-pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - run: python3 .github/scripts/radar_pages.py
+        env:
+          BUSCO_URL: ${{ vars.BUSCO_URL }}
+          BUSCO_PUBLIC_KEY: ${{ vars.BUSCO_PUBLIC_KEY }}
+      - if: vars.BUSCO_OUTBOUND_ACTIVE == 'yes'
+        run: python3 .github/scripts/commerce.py
+        env:
+          BUSCO_URL: ${{ vars.BUSCO_URL }}
+          BUSCO_PUBLIC_KEY: ${{ vars.BUSCO_PUBLIC_KEY }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
