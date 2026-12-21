@@ -1,0 +1,5 @@
+@media(max-width:880px),(max-width:1050px) and (orientation:portrait){
+  .stage .brand{display:inline-flex;align-items:center;min-height:44px}
+  .stage .controls button{min-width:44px;min-height:44px}
+  .stage :is(input,textarea,select){min-width:0;max-width:100%;font-size:16px}
+}

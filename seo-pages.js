@@ -5,7 +5,16 @@ document.addEventListener('click',e=>{
  if(['es','en','ca'].includes(lang))try{localStorage.setItem('buscoLang',lang)}catch{}
 });
 if([...new URLSearchParams(location.search).keys()].some(k=>['q','filter','search','categoria'].includes(k)))document.querySelector('meta[name="robots"]')?.setAttribute('content','noindex,follow');
-document.querySelector('[data-seo-filter]')?.addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase(document.documentElement.lang);for(const card of document.querySelectorAll('[data-seo-card]'))card.hidden=!card.dataset.seoCard.toLocaleLowerCase(document.documentElement.lang).includes(q);});
+const normalizeQuery=value=>value.toLocaleLowerCase(document.documentElement.lang)
+ .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const filter=document.querySelector('[data-seo-filter]');
+if(filter){
+ const index=[...document.querySelectorAll('[data-seo-card]')].map(card=>[card,normalizeQuery(card.dataset.seoCard+' '+card.textContent)]);
+ filter.addEventListener('input',()=>{
+  const terms=normalizeQuery(filter.value).split(' ');
+  for(const [card,text] of index)card.hidden=!terms.every(term=>text.includes(term));
+ });
+}
 const tool=location.pathname.match(/^\/(?:herramientas|en\/tools|ca\/eines)\/([a-z0-9-]+)\/(?:index\.html)?$/);
 let recorded=false;
 function detail(){if(tool&&!recorded&&window.BUSCO_GET_ANON_VISITOR?.()){recorded=true;window.BUSCO_TRACK?.('tool_detail',{tool_slug:tool[1]})}}

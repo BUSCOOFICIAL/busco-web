@@ -5,7 +5,10 @@ import json,re,html,os
 from urllib.parse import urlsplit
 def snapshot(rows):
  p=Path('assets/runtime/catalog-es.js')
- catalog=json.loads(p.read_text(encoding='utf8').split('=',1)[1].rstrip(';'))
+ catalog=json.loads(p.read_text(encoding='utf8').split('=',1)[1].strip().rstrip(';'))
+ if rows == []:
+    print('::warning::Control returned no public destinations. Retaining the embedded catalogue and its existing affiliate links.')
+    return
  lookup={x['id']:x for x in rows}
  if len(lookup)!=len(rows):raise ValueError('duplicate slug')
  for t in catalog:

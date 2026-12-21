@@ -95,3 +95,9 @@ body:has(#pf5) .project:before,body:has(#pf5) .project:after{max-width:100%}
 @media(max-width:600px){#pf5 select{width:100%}.r5 .partner img{max-width:100%}#pf5 .partner img{margin:0 auto}}
 
 body:has(#pf5) .hero,body:has(#pf5) .esther-credential{overflow:clip}
+@media(max-width:900px){
+  body .legal-top nav{display:flex;flex-wrap:wrap;padding:6px 10px;gap:4px 12px}
+  body .legal-top nav a,.legal-page footer a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+  .legal-page{overflow-wrap:anywhere}
+  .legal-page h1{font-size:clamp(28px,8vw,42px)}
+}

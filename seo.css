@@ -4850,3 +4850,28 @@ body:has(#pf5) .project:before,body:has(#pf5) .project:after{max-width:100%}
 @media(max-width:600px){#pf5 select{width:100%}.r5 .partner img{max-width:100%}#pf5 .partner img{margin:0 auto}}
 
 body:has(#pf5) .hero,body:has(#pf5) .esther-credential{overflow:clip}
+/* Mobile navigation and reading width for all three languages. */
+@media(max-width:900px){
+  body header.seo-top{flex-wrap:wrap;gap:8px}
+  body header.seo-top nav{display:flex;flex-wrap:wrap;width:100%;gap:4px;justify-content:center;padding:6px}
+  body .seo-top nav a,body .seo-wrap nav a,.seo-lang a,.seo-breadcrumb a,.seo-actions a,.seo-card h2 a,.seo-wrap footer a{
+    display:inline-flex;align-items:center;min-height:44px;max-width:100%;font-size:13px;white-space:normal
+  }
+  body .seo-top nav a{padding:6px 9px}
+  body .seo-wrap{overflow-wrap:anywhere;min-width:0}
+  body .seo-wrap .seo-hero-v5{padding:18px 16px!important;margin-bottom:16px}
+  body .seo-wrap h1{font-size:clamp(26px,7.6vw,40px)!important;line-height:1.14!important}
+  body .seo-wrap :is(h2,h3){line-height:1.2!important}
+  .seo-wrap :is(.seo-grid,.seo-actions,form,nav)>*{min-width:0;max-width:100%}
+  body .seo-wrap :is(input:not([type=checkbox]),textarea,select,button){min-height:44px;font-size:16px;max-width:100%;min-width:0}
+  .seo-wrap input[type=checkbox]{width:22px;height:22px;flex-shrink:0}
+  .seo-wrap summary{padding-block:12px}
+}
+@media(max-width:900px){
+  body .seo-wrap :is(.row,h3) a,body footer a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;white-space:normal}
+}
+@media(max-width:900px){
+  #seoRequest label{display:block;margin:14px 0}
+  #seoRequest label input[type=checkbox]{display:inline-block;vertical-align:middle;margin:0 6px 0 0}
+  #seoRequest button[type=submit]{display:block;margin-top:16px}
+}

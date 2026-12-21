@@ -87,3 +87,10 @@ body:has(#pf5) .project:before,body:has(#pf5) .project:after{max-width:100%}
 @media(max-width:600px){#pf5 select{width:100%}.r5 .partner img{max-width:100%}#pf5 .partner img{margin:0 auto}}
 
 body:has(#pf5) .hero,body:has(#pf5) .esther-credential{overflow:clip}
+@media(max-width:900px){
+  body .r5{overflow-wrap:anywhere}
+  body .r5 :is(a,button),body>header a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;white-space:normal}
+  body .r5 :is(input,select,textarea){min-width:0;max-width:100%;font-size:16px;min-height:44px}
+  body .r5 .row>*{min-width:0;max-width:100%}
+}
+body .r5 #more[hidden]{display:none!important}

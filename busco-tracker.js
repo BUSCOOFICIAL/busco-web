@@ -424,6 +424,7 @@ function injectStyles() {
 #buscoConsent .bc-consent-links a{font-size:11px;color:#8feeff;text-decoration:none}
 #buscoConsent .bc-consent-note{margin-top:9px;font-size:10.5px;color:#7f92a8}
 #buscoCookieButton{position:fixed;left:10px;bottom:9px;z-index:99997;border:1px solid rgba(89,226,255,.30);border-radius:999px;padding:7px 11px;background:rgba(4,12,22,.80);backdrop-filter:blur(12px);color:#dce9f5;font:700 10.5px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;box-shadow:0 0 10px rgba(24,223,255,.06)}
+@media(max-width:900px){body #buscoLegalStrip :is(a,button){display:inline-flex;align-items:center;min-height:44px;font-size:13px}body #buscoCookieButton{position:static;display:block;margin:16px auto calc(16px + env(safe-area-inset-bottom));min-height:44px;font-size:13px}body #buscoConsent{overflow:auto;align-items:safe center}body #buscoConsent .bc-consent-links a{display:inline-flex;align-items:center;min-height:44px;font-size:13px}}
 #buscoCookieButton:hover{border-color:rgba(255,91,199,.42);color:#fff}
 #buscoLegalStrip{border-top:1px solid rgba(137,242,255,.10);padding:13px 18px 22px;text-align:center;background:#02050a;color:#7f92a8;font:11px/1.55 Inter,"Segoe UI",Arial,sans-serif}
 #buscoLegalStrip a,#buscoLegalStrip button{color:#a9bacb;background:none;border:0;padding:3px 6px;font:inherit;cursor:pointer;text-decoration:none}

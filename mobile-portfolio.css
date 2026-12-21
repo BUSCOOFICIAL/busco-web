@@ -1,0 +1,15 @@
+@media(max-width:1000px){
+  html{scroll-padding-top:128px}
+  body nav{position:relative!important;left:auto!important;transform:none!important;margin:0 auto 20px!important;height:auto!important;flex-wrap:wrap!important;gap:8px!important;padding:10px!important}
+  body nav .brand{flex:1;min-width:98px;min-height:44px}
+  body nav .links{display:flex;order:3;flex:1 0 100%;flex-wrap:wrap;justify-content:center}
+  body nav .links a{display:flex;align-items:center;min-height:44px;padding:6px;font-size:12px}
+  body nav .portfolio-contact-cta{flex:1 1 124px!important;min-width:0!important;padding:8px!important;white-space:normal!important;text-align:center;height:auto!important;min-height:44px!important;font-size:12px!important}
+  body nav .portfolio-contact-cta>span:first-child{white-space:normal!important}
+  body button.portfolio-back-busco{position:relative!important;inset:auto!important;margin:8px 14px!important;min-height:44px!important;transform:none!important;font-size:12px!important}
+  body .hero{padding-top:12px!important}
+  body .wrap.intro-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  body .story .story-line-es,body .story .story-line-es .keep{font-size:clamp(24px,7vw,54px)!important;white-space:normal!important;line-height:1.1!important}
+  body :is(.intro,.project,.hero-side,.story,.filters){overflow-wrap:anywhere}
+  body :is(.filters button,select,input,textarea){min-height:44px;max-width:100%;font-size:16px}
+}

@@ -45,8 +45,12 @@ def render(rows):
         if rel.is_symlink() or not rel.resolve().is_relative_to(Path.cwd().resolve()):raise ValueError('path')
         rel.parent.mkdir(exist_ok=True,parents=True);expected.add(rel)
         schema.update({'@context':'https://schema.org','inLanguage':l,'url':url})
+        schema.update(description=summary,mainEntityOfPage=url,publisher={'@type':'Organization','name':'BUSCO','url':BASE})
+        if slug and schema.get('dateModified','')<schema.get('datePublished',''):schema['dateModified']=schema['datePublished']
+        social='<meta property="og:type" content="'+('article' if slug else 'website')+'"><meta property="og:url" content="'+url+'"><meta property="og:title" content="'+E(title)+' | BUSCO"><meta property="og:description" content="'+E(summary[:165])+'"><meta property="og:locale" content="'+['es_ES','en_GB','ca_ES'][i]+'">'
+        if schema.get('image'):social+='<meta property="og:image" content="'+E(schema['image'])+'">'
         data=json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')
-        markup='<!doctype html><html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' | BUSCO</title><meta name="description" content="'+E(summary[:165])+'"><link rel="canonical" href="'+url+'">'+links+'<link rel="stylesheet" href="/assets/runtime/identity.css"><script type="application/ld+json">'+data+'</script><style>body{background:#000}main{max-width:950px;margin:auto;padding:5vw 5%}header{margin-bottom:42px}article{margin:18px 0}main p{font-size:18px;white-space:pre-line}main a{margin-right:12px}main img{max-width:100%;border-radius:22px}</style></head><body><!--BUSCO-RADAR-6--><main class="r5"><header class="row spread"><a href="/?lang='+l+'">← BUSCO</a><div>'+alternates+'</div></header><a class="over" href="/'+routes[i]+'">BUSCO / Radar IA</a><h1>'+E(title)+'</h1>'+body+'<p><a class="rcta" href="/?lang='+l+'#comparador">'+['Abrir el comparador','Open comparison','Obre el comparador'][i]+'</a></p></main></body></html>'
+        markup='<!doctype html><html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' | BUSCO</title><meta name="description" content="'+E(summary[:165])+'"><link rel="canonical" href="'+url+'">'+links+social+'<link rel="stylesheet" href="/assets/runtime/identity.css"><script type="application/ld+json">'+data+'</script><style>body{background:#000}main{max-width:950px;margin:auto;padding:5vw 5%}header{margin-bottom:42px}article{margin:18px 0}main p{font-size:18px;white-space:pre-line}main a{margin-right:12px}main img{max-width:100%;border-radius:22px}</style></head><body><!--BUSCO-RADAR-6--><main class="r5"><header class="row spread"><a href="/?lang='+l+'">← BUSCO</a><div>'+alternates+'</div></header><a class="over" href="/'+routes[i]+'">BUSCO / '+('AI Radar' if l=='en' else 'Radar IA')+'</a><h1>'+E(title)+'</h1>'+body+'<p><a class="rcta" href="/?lang='+l+'#comparador">'+['Abrir el comparador','Open comparison','Obre el comparador'][i]+'</a></p></main></body></html>'
         rel.write_text(markup,encoding='utf8')
         entries.append('<url><loc>'+url+'</loc>'+('<lastmod>'+escape(last)+'</lastmod>' if last else '')+links.replace('<link ','<xhtml:link ').replace('>','/>')+'</url>')
     for i,l in enumerate(langs):
@@ -70,8 +74,14 @@ def render(rows):
             page(i,slug,r['title'],r['summary'],body,available,schema,r['updated'])
         intro=['Novedades verificadas sobre herramientas digitales, automatización, software empresarial e inteligencia artificial.','Verified updates on digital tools, automation, business software and AI.','Novetats verificades sobre eines digitals, automatització, programari empresarial i intel·ligència artificial.'][i]
         heading=['Radar IA · Noticias y herramientas digitales','AI Radar · News and digital tools','Radar IA · Notícies i eines digitals'][i]
-        body='<p>'+intro+'</p>'+(''.join(cards) or '<p>'+['Todavía no hay publicaciones verificadas.','No verified posts yet.','Encara no hi ha publicacions verificades.'][i]+'</p>')+'<a href="/?lang='+l+'#radar">'+['Buscar y filtrar','Search and filter','Cerca i filtra'][i]+'</a>'
-        page(i,'',heading,intro,body,langs,{'@type':'CollectionPage','name':heading})
+        if not cards:
+            empty_feed = '<p id="status" role="status">Todavía no hay publicaciones verificadas.</p><div id="results"></div><button class="soft" id="more" hidden>Cargar más</button><script src="/config.js"></script><script src="/assets/runtime/radar-empty.js"></script>'
+            empty_feed=empty_feed.replace('Todavía no hay publicaciones verificadas.', ['Todavía no hay publicaciones verificadas.','No verified posts yet.','Encara no hi ha publicacions verificades.'][i]).replace('Cargar más',['Cargar más','Load more','Carrega’n més'][i])
+        else:
+            empty_feed = ''
+        body='<p>'+intro+'</p>'+(''.join(cards) or empty_feed or '<p>'+['Todavía no hay publicaciones verificadas.','No verified posts yet.','Encara no hi ha publicacions verificades.'][i]+'</p>')+'<a href="/?lang='+l+'#radar">'+['Buscar y filtrar','Search and filter','Cerca i filtra'][i]+'</a>'
+        page(i,'',heading,intro,body,langs,{'@type':'CollectionPage','name':heading,
+            'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':pos,'url':BASE+routes[i]+r['id']+'/','name':r['title']} for pos,(r,_) in enumerate(bylang[l],1)]}})
         hp=Path(['index.html','en/index.html','ca/index.html'][i])
         old=hp.read_text(encoding='utf8')
         assert '<!--radar-feed-->' in old

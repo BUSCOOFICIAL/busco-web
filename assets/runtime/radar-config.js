@@ -1,2 +1,2 @@
-// Activar solo una vez validada la migración en el entorno de destino.
-window.BUSCO_RADAR_ENABLED=false;
+// Public read-only feed. Publication is controlled by Radar in Supabase.
+window.BUSCO_RADAR_ENABLED = true;

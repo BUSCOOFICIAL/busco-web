@@ -4902,6 +4902,7 @@ body .build-signature-v58:before{background:radial-gradient(ellipse, #b32c9b20,t
 #brief5{margin-top:18px!important;margin-bottom:18px!important;}
 #brief5+.ticker.section-divider{margin-top:0!important;margin-bottom:0!important;}
 </style>
+<link rel="stylesheet" href="mobile-home.css">
 </head>
 <body>
 
@@ -7056,6 +7057,7 @@ function trCore(src,lang){
   if(src.startsWith('BUSCO ')&&TXT[lang]?.[src.slice(6)])return 'BUSCO '+TXT[lang][src.slice(6)];
   if(!Object.prototype.hasOwnProperty.call(TXT.en,src)&&!Object.prototype.hasOwnProperty.call(TXT.ca,src)&&canonicalText.get(src))src=canonicalText.get(src);
   if(lang==='es')return src;
+  if(src.endsWith(' · SERVICIO BUSCO'))return trCore(src.split(' · SERVICIO BUSCO')[0],lang)+(lang==='en'?' · BUSCO SERVICE':' · SERVEI BUSCO');
   const d=dict(lang); if(Object.prototype.hasOwnProperty.call(d,src))return d[src];
   let m;
   if((m=src.match(/^Las (\d+) herramientas investigadas por BUSCO!$/)))return lang==='en'?`The ${m[1]} tools researched by BUSCO!`:`Les ${m[1]} eines investigades per BUSCO!`;

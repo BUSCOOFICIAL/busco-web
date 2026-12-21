@@ -1,5 +1,7 @@
 name: Publicar páginas verificadas de Radar
 on:
+  schedule:
+    - cron: '47 */6 * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [busco-radar]
