@@ -6,3 +6,4 @@ Disallow: /tests/
 Disallow: /preview/
 
 Sitemap: https://buscooficial.com/sitemap.xml
+Sitemap: https://buscooficial.com/radar-sitemap.xml

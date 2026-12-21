@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000"><meta name="robots" content="noindex,follow">
+<title>Radar IA | BUSCO</title><style>
+*{box-sizing:border-box}html{background:#000;color:white;font:16px 'Segoe UI',Arial,sans-serif;color-scheme:dark}body,h1,h2,p{margin:0}body{overflow-x:hidden}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{background:none;border:none}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:5px}
+main{width:min(100%,221vh,2100px);margin:auto;container-type:inline-size}
+.stage{position:relative;width:100%;height:45.18cqw;isolation:isolate;overflow:hidden}
+header{position:absolute;text-align:center;inset:.65cqw 0 auto;z-index:2;pointer-events:none}
+.brand{font:bold .84cqw Arial;letter-spacing:.11cqw;color:#e3fcff;pointer-events:auto}
+h1{font:italic 1000 4.43cqw/.99 'Arial Black','Segoe UI',sans-serif;letter-spacing:-.24cqw;margin:.77cqw auto 0;transform:scaleX(1.09);width:fit-content;position:relative}
+h1 span{background:linear-gradient(170deg,#fafafa 20%,#ccc 48%,#fff 63%,#ddd);color:transparent;background-clip:text}
+h1 b{font-size:1.04em;background:linear-gradient(#ff26dd 15%,#f27def 37%,#1bdcff 82%);background-clip:text;color:transparent}
+.arcs{position:absolute;width:6.6cqw;top:-1.85cqw;right:-3.3cqw;z-index:-1;filter:drop-shadow(0 0 .35cqw #00daff50)}
+.line{font:italic 750 2.45cqw/1.1 'Segoe UI',Arial,sans-serif;letter-spacing:-.075cqw;width:fit-content;margin:.07cqw auto .68cqw;background:linear-gradient(100deg,#ff80ed,#d877ff 30%,#f6f7ff 49%,#10f9ff 76%,#ec69ff);background-clip:text;color:transparent}
+.desc{font-size:1.04cqw;letter-spacing:.006em}
+.art{position:absolute;inset:10.95cqw auto auto 50%;transform:translateX(-50%);width:43cqw;height:28.2cqw;z-index:-1}
+canvas{display:block;width:100%;height:100%}
+.card{position:absolute;border-radius:1.85cqw;top:13.6cqw;left:3.2cqw;width:25.3cqw;height:11.02cqw;padding:1.18cqw .6cqw 1cqw 2.26cqw;background:radial-gradient(ellipse at 0% 0%,#00253494,transparent 58%),radial-gradient(ellipse at 100% 100%,#46053b63,transparent 48%),linear-gradient(105deg,#010609,#070810 65%,#0b0511);border:1px solid transparent;background-clip:padding-box}
+.card:before,.badge:before,.explore:before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.4px;background:linear-gradient(105deg,#18ffff,#23567f 42%,#9c498f 74%,#ff58db);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+.card:nth-of-type(even){top:26.96cqw}
+.card:nth-of-type(n+3){left:auto;right:2.9cqw}
+.label{font:900 .89cqw/1.32 'Segoe UI',sans-serif;letter-spacing:.072cqw;color:#84fbff;text-transform:uppercase}
+.label:before{content:'';display:inline-block;width:.46cqw;height:.46cqw;border-radius:50%;background:#12f0ff;vertical-align:12%;margin-right:.63cqw}
+.card:nth-of-type(n+3) .label{background:linear-gradient(90deg,#56f9ff,#fff 56%,#ff80ed);color:transparent;background-clip:text;letter-spacing:.056cqw}
+h2{font-size:1.42cqw;line-height:1.14;letter-spacing:-.047em;margin-top:1.07cqw;width:17.65cqw}
+.card p{font-size:1.02cqw;font-weight:400;color:#d9d7de;line-height:1.32;margin-top:.51cqw;width:18cqw}
+.card>.symbol{position:absolute;right:1.4cqw;top:2.45cqw;width:4.26cqw;height:4.26cqw;filter:drop-shadow(0 0 .58cqw #ff21db98)}
+.card:nth-of-type(3)>.symbol{top:1.34cqw;width:3.8cqw}.card:nth-of-type(4)>.symbol{width:3.55cqw;top:2.35cqw}
+.badge{position:absolute;width:4.31cqw;aspect-ratio:1.07;transform:translate(-50%,-50%);border-radius:.95cqw;background:radial-gradient(ellipse at 0 0,#123362,#05091c 50%,#240727);box-shadow:0 0 .56cqw #25e3ff,0 0 1.13cqw #ff13df82,inset 0 0 .55cqw #3874fa94;display:grid;place-items:center;opacity:0}
+.badge:before{padding:.17cqw;background:linear-gradient(130deg,#fff,#0bf9ff 25%,#967aff 51%,#ff29e3 80%,#fff)}
+.badge:nth-child(odd):before{transform:rotate(180deg)}
+.badge svg{width:68%;height:70%;filter:drop-shadow(0 0 .2cqw #9285ff)}
+.explore{position:absolute;top:40.25cqw;left:50%;transform:translateX(-50%);height:3.32cqw;width:22.1cqw;border-radius:4cqw;display:grid;place-items:center;background:linear-gradient(105deg,#003553,#111331 47%,#620547);box-shadow:-.22cqw 0 .83cqw #097dff, .2cqw 0 1cqw #ea00c690,inset 0 0 .6cqw #aabbfc7a;text-transform:uppercase;font:900 1.04cqw 'Segoe UI',sans-serif;letter-spacing:.12em;text-align:center}
+.explore:before{padding:.15cqw;background:linear-gradient(90deg,#1dfbff,#74dfff,#fff,#fc5cda,#ffa6ff)}.explore:hover{filter:brightness(1.28)}
+.controls{position:absolute;bottom:1.25cqw;right:3.2cqw;display:flex;gap:8px;z-index:4}.controls button{display:grid;place-items:center;border-radius:50%;width:35px;height:35px;color:#a6c4df;border:1px solid #213344;background:#03070c}.controls button:hover{color:#4cfaff;border-color:currentColor}
+.controls svg{width:16px;height:16px}
+aside{padding:28px 5%;max-width:780px;margin:12px auto 60px;border-top:1px solid #23354d;text-align:center}aside p{color:#c6d3e2;line-height:1.6;margin:1em 0}aside a{color:#64f6ff;font-weight:700}
+@media(min-aspect-ratio:222/100){main{width:min(100%,220vh)}}
+@media(max-width:1050px) and (orientation:portrait),(max-width:880px){
+main{width:100%}.stage{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 4vw 30px}
+header{position:relative;inset:auto;grid-column:1/-1}.brand{font-size:12px;letter-spacing:2px}
+h1{font-size:clamp(48px,10vw,76px);margin:14px auto 6px;letter-spacing:-.05em}.arcs{width:1.45em;right:-.78em;top:-.37em}
+.line{font-size:clamp(25px,4.8vw,40px);margin:8px auto 12px;letter-spacing:-.03em}.desc{font-size:clamp(15px,2.4vw,20px);line-height:1.38;max-width:36em;margin:auto}
+.art{position:relative;inset:auto;transform:none;width:min(108vw,740px);height:auto;aspect-ratio:43/28.2;grid-column:1/-1;justify-self:center;grid-row:2;margin:-12px 0 -7px}
+.badge{width:10%;border-radius:20%;box-shadow:0 0 7px #25e3ff,0 0 14px #ff13df82}.badge:before{padding:2px}
+.explore{grid-row:3;grid-column:1/-1;position:relative;inset:auto;transform:none;width:min(80vw,370px);height:54px;font-size:15px;justify-self:center;border-radius:40px;margin-bottom:12px}
+.explore:before{padding:2px}.stage .card:nth-of-type(n){position:relative;inset:auto;width:auto;height:auto;min-width:0;border-radius:22px;padding:19px 16px 21px 20px}
+.label,.card:nth-of-type(n+3) .label{font-size:12px;letter-spacing:.07em}.label:before{width:6px;height:6px;margin-right:8px}
+h2{font-size:21px;width:calc(100% - 48px);margin-top:15px}.card p{font-size:16px;width:95%;margin-top:10px}.stage .card:nth-of-type(n)>.symbol{width:44px;height:44px;right:16px;top:43px}
+.controls{position:static;grid-column:1/-1;justify-content:center;grid-row:4}.controls button{width:42px;height:42px}
+}
+@media(max-width:650px){.stage{grid-template-columns:minmax(0,1fr);gap:14px}.line{max-width:16em}.art{width:112vw}.stage .card:nth-of-type(n){padding-left:22px}.controls{margin-top:-10px}}
+h1 span,h1 b{display:inline-block;padding-right:.15em;margin-right:-.15em}h1{letter-spacing:-.037em;line-height:.98}.card:nth-of-type(2) h2{width:78%}
+@media(min-width:881px) and (orientation:landscape),(min-width:1051px){
+header{inset:.52cqw 0 auto}h1{margin-top:.39cqw;line-height:.91}.line{margin:0 auto .45cqw}.art{mask-image:linear-gradient(transparent,#000 5%,#000 95%,transparent)}.card h2{width:16.95cqw}.card:nth-of-type(4) h2{width:18cqw}
+}
+</style></head>
+<body><main><div class="stage">
+<header><a class="brand" href="index.html">BUSCO | RADAR IA</a>
+<h1><span>Radar</span> <b>IA</b><svg class="arcs" viewBox="0 0 124 120" aria-hidden="true"><defs><linearGradient id="wave"><stop stop-color="#f0c" stop-opacity="0"/><stop offset=".47" stop-color="#ff47fb"/><stop offset=".62" stop-color="#eef"/><stop offset="1" stop-color="#0ef"/></linearGradient><linearGradient id="neon" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#7b82ff"/><stop offset=".53" stop-color="#ec7cff"/><stop offset="1" stop-color="#ff46de"/></linearGradient></defs><g stroke="url(#wave)" fill="none" stroke-width="6"><path d="M4 19A76 76 0 0 1 109 111"/><path d="M57 30A53 53 0 0 1 96 94"/><path d="M66 51A32 32 0 0 1 80 82"/></g></svg></h1>
+<p class="line"></p><p class="desc"></p></header>
+<div class="art" aria-hidden="true"><canvas></canvas></div>
+<article class="card"></article><article class="card"></article><article class="card"></article><article class="card"></article>
+<a class="explore" href="#explorar"></a>
+<div class="controls"><button id="pause"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button><button id="replay"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/></svg></button></div>
+</div><aside id="explorar" hidden tabindex="-1"><strong>RADAR IA</strong><p></p><a href="index.html?categoria=ia#comparador"></a></aside></main>
+<script>const $=s=>document.querySelector(s),params=new URLSearchParams(location.search);
+let lang=params.get('lang');if(!['es','en','ca'].includes(lang))lang='es';
+const copy={
+es:['Vigila, analiza y te trae lo que importa.','Tu sistema de vigilancia tecnológica con las últimas noticias, herramientas y tendencias del mundo digital.',
+['Novedades al instante','Descubre lo último en IA y herramientas digitales.','Actualizaciones, lanzamientos y funcionalidades relevantes.'],
+['Análisis y validación','Información verificada y con contexto.','Te resumimos qué es, para qué sirve y cuándo puede ser útil.'],
+['Tendencias del mercado','Anticípate a los cambios.','Detecta oportunidades, evoluciones y tecnologías que marcarán la diferencia.'],
+['Integración con el comparador','De la información a la acción.','Lo relevante del Radar IA se integra en el comparador para que siempre tengas las mejores opciones.'],
+'Explorar Radar IA','Vista previa. Todavía no hay publicaciones verificadas. Mientras tanto, puedes explorar las herramientas de IA del catálogo de BUSCO.','Ver herramientas de IA →','Pausar','Reanudar','Repetir formación','Vista previa de la animación. Las publicaciones y la conexión con el catálogo estarán disponibles en la web completa.'],
+en:['Tracking and analysing what matters to you.','Your technology watch for the latest news, tools and trends in the digital world.',
+['Latest updates','Discover the latest in AI and digital tools.','Relevant updates, launches and new capabilities.'],
+['Analysis and validation','Verified information in context.','Find out what it is, what it does and when it can help.'],
+['Market trends','Stay ahead of change.','Spot opportunities, developments and technologies that make a difference.'],
+['Linked to the comparison tool','From information to action.','Key developments from Radar IA inform the comparison tool so you can weigh your options.'],
+'Explore Radar IA','Preview. There are no verified posts yet. You can explore AI tools in the BUSCO catalogue.','Browse AI tools →','Pause','Resume','Replay formation','Animation preview. Publications and catalogue access will be available on the full site.'],
+ca:['Vigila, analitza i et porta el que importa.','El teu sistema de vigilància tecnològica amb les últimes notícies, eines i tendències del món digital.',
+['Novetats a l’instant','Descobreix les novetats en IA i eines digitals.','Actualitzacions, llançaments i funcionalitats rellevants.'],
+['Anàlisi i validació','Informació verificada i amb context.','Et resumim què és, per a què serveix i quan pot ser útil.'],
+['Tendències del mercat','Anticipa’t als canvis.','Detecta oportunitats, evolucions i tecnologies que marcaran la diferència.'],
+['Integració amb el comparador','De la informació a l’acció.','El més rellevant de Radar IA s’integra al comparador perquè tinguis les millors opcions.'],
+'Explora Radar IA','Vista prèvia. Encara no hi ha publicacions verificades. Pots explorar les eines d’IA del catàleg de BUSCO.','Veure eines d’IA →','Pausa','Reprèn','Repeteix la formació','Vista prèvia de l’animació. Les publicacions i l’accés al catàleg estaran disponibles al web complet.']
+}[lang];
+document.documentElement.lang=lang;
+const icons=[
+'<g transform="rotate(-16 32 32)"><path d="M7 25h10q17 0 32-10v36q-15-11-32-11H7Q0 33 7 25ZM16 25v15l3 15h-7L9 40M50 28q8 5 0 10M57 23l4-3m-3 13h5m-6 10 4 3"/></g>',
+'<circle cx="26" cy="26" r="20" stroke-width="5"/><path d="m18 26 6 6 12-13M41 41l16 16" stroke-width="5"/>',
+'<path d="M5 57h54M8 37l14-13 9 6L53 8M44 8h10v10"/><path fill="url(#neon)" stroke="none" d="M7 46h9v8H7zm14-9h9v17h-9zm14-5h9v22h-9zm14-9h9v31h-9z"/>',
+'<path d="M27 21l8-8q10-10 18-2t-1 18L41 40q-8 7-16-1M37 43l-8 8q-10 10-18 2t1-18l11-11q8-7 16 1" stroke-width="5"/>',
+'<rect x="11" y="11" width="42" height="42" rx="6"/><path d="M20 3v8m8-8v8m8-8v8m8-8v8M20 53v8m8-8v8m8-8v8m8-8v8M3 20h8m-8 8h8m-8 8h8m-8 8h8m42-24h8m-8 8h8m-8 8h8m-8 8h8"/><text x="32" y="41" font-size="25" text-anchor="middle" fill="white" stroke="none" font-weight="800">'+(lang==='en'?'AI':'IA')+'</text>',
+'<rect x="4" y="8" width="56" height="40" rx="4"/><path d="M14 37V32m9 5V29m9 8v-6m9 6V24m9 13V20M14 26l10-6 9 4 15-10M26 48l-2 8h16l-2-8M18 56h28"/>',
+'<path d="M11 5h32l10 11v43H11zM41 6v12h11M18 17h15v11H18zM39 25h7M18 35h9m6 0h13M18 43h28m-28 8h28"/>',
+'<path d="M8 6l9 5 1 7 33 32 3-1 5 7-5 5-7-6 1-3-33-31-7-1-5-9zM22 35 6 51q-4 9 5 8l17-17M34 22l6-6q0-12 13-11l-7 8 6 6 8-7q0 12-12 13l-6 6M16 52l-5 5"/>',
+'<path d="M16 37Q27 8 57 5q-1 26-31 41zM24 24Q13 20 5 35l12 1m21 3q4 13-10 20l-1-13M15 45Q6 46 5 59q14-3 15-10"/><circle cx="40" cy="22" r="6"/>'];
+function svg(i){return '<svg class="symbol" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="'+(i<4?'url(#neon)':'#fff')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(i<4?3.2:3)+'">'+icons[i]+'</svg>'}
+$('.line').textContent=copy[0];$('.desc').textContent=copy[1];
+document.querySelectorAll('.card').forEach((el,i)=>{const [label,title,text]=copy[2+i];el.innerHTML='<div class="label">'+label+'</div><h2>'+title+'</h2><p>'+text+'</p>'+svg(i)});
+$('.explore').textContent=copy[6];$('#replay').title=copy[11];$('#replay').setAttribute('aria-label',copy[11]);
+const badges=[[29.3,23.5],[73.5,44],[64.2,73],[42.2,84.8],[28.6,64]].map(([x,y],i)=>{
+const el=document.createElement('span');el.className='badge';el.style.left=x+'%';el.style.top=y+'%';el.innerHTML=svg(i+4);$('.art').append(el);return el});
+// Only approved editorial items may be added here in a later integration.
+const standalone=document.documentElement.hasAttribute('data-preview');
+$('aside p').textContent=copy[standalone?12:7];$('aside a').textContent=copy[8];
+if(standalone){$('aside a').hidden=true;$('.brand').removeAttribute('href')}
+else for(const el of [$('.brand'),$('aside a')]){const u=new URL(el.href);u.searchParams.set('lang',lang);el.href=u.href}
+function explore(){const el=$('aside');el.hidden=false;el.focus({preventScroll:true});el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+$('.explore').onclick=e=>{e.preventDefault();explore()};
+if(location.hash==='#explorar')explore();</script><script>// Coordinates in the reference plane, centred on the radar.
+// Stagger, quintic motion, curved approach and Z projection follow the BUSCO intro.
+const cv=$('canvas'),ctx=cv.getContext('2d'),cache=document.createElement('canvas'),fixed=cache.getContext('2d');
+const pi=Math.PI,tau=2*pi,sin=Math.sin,cos=Math.cos,rad=pi/180;
+let seed=4747;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const clamp=v=>Math.min(1,Math.max(0,v)),ease=t=>t*t*t*(t*(t*6-15)+10);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=innerWidth<740,cloud=[],dust=[];
+const colors=['#27faff','#00a6ff','#2564ff','#853cff','#fa21df','#ff7df3','#9ffaff','#cceaff'];
+function sample(x,y,size,c,a,delay){
+ let angle=rand()*tau,r=70+rand()*380;
+ cloud.push({x,y,ox:cos(angle)*r*1.35,oy:sin(angle)*r,orbit:rand()*1.8-0.9,z:rand()-.5,size,c,a,delay:delay+rand()*.82})
+}
+function tint(x,y){return x+y*.26 < -85?(rand()<.52?0:1):x+y*.26<32?(rand()<.5?1:2):x+y*.26<112?(rand()<.5?2:3):(rand()<.65?4:5)}
+// Original low-resolution outlines (longitude, latitude). Sample in equal-area bands.
+const land=[
+[-17,15,-16,24,-10,28,-6,36,10,37,12,33,23,31,34,32,36,22,44,12,51,12,48,5,42,-2,40,-11,34,-18,36,-23,27,-33,18,-35,12,-20,13,-12,9,0,4,5,-4,4,-12,7],
+[-9,36,-10,43,-2,44,-5,48,4,51,10,54,9,57,14,54,25,55,24,61,32,66,44,67,56,70,68,67,82,73,103,77,125,72,142,71,160,65,179,66,155,48,141,49,133,42,128,34,120,40,122,28,107,19,108,10,103,7,100,14,93,22,85,20,78,7,72,19,64,25,56,26,52,29,47,29,54,23,59,23,57,17,45,12,40,21,35,30,31,36,24,38,25,41,20,40,24,36,20,36,15,44,12,45,17,39,15,37,9,44,5,44,2,42,-2,37],
+[5,58,8,62,20,69,32,71,29,66,23,61,19,60,15,55,12,57,11,60],
+[-7,50,-5,54,-7,57,-4,59,-1,56,2,52,0,50],[-10,51,-11,54,-6,55,-6,52],
+[-24,64,-18,67,-13,66,-15,63],[-73,78,-55,82,-23,83,-12,77,-20,70,-42,60,-49,62,-57,72],
+[-82,9,-74,12,-62,10,-49,2,-45,-2,-35,-6,-40,-17,-43,-23,-51,-27,-57,-38,-65,-46,-67,-55,-74,-52,-75,-38,-71,-21,-78,-8],
+[-170,65,-135,70,-105,73,-85,74,-80,63,-63,60,-52,49,-65,46,-74,40,-80,32,-81,25,-87,30,-98,24,-88,18,-78,9,-84,8,-101,16,-115,28,-125,45],
+[43,-23,46,-14,50,-12,48,-22,45,-26],[127,-14,141,-16,152,-26,145,-39,117,-34,112,-23],
+[28,45,33,44,39,46,43,43,38,41,29,41],[47,46,50,48,54,43,53,36,49,37]];
+function contains(poly,x,y){let v=false;for(let i=0,j=poly.length-2;i<poly.length;j=i,i+=2){
+ if((poly[i+1]>y)!==(poly[j+1]>y)&&x<(poly[j]-poly[i])*(y-poly[i+1])/(poly[j+1]-poly[i+1])+poly[i])v=!v}return v}
+const step=mobile?1.32:1.04;
+for(let lat=-73;lat<84;lat+=step){
+ const a=lat*rad;
+ for(let lon=-110;lon<115;lon+=step/cos(a)){
+ const b=(lon+11)*rad,z=cos(a)*cos(b)*cos(.24)+sin(a)*sin(.24);if(z<0)continue;
+ const x=151*cos(a)*sin(b),y=-151*(sin(a)*cos(.24)-cos(a)*cos(b)*sin(.24));
+ const j=land.findIndex(poly=>contains(poly,lon,lat));if(j<0||j>=land.length-2)continue;
+ if(land.slice(-2).some(poly=>contains(poly,lon,lat)))continue;
+ const bright=rand();sample(x,y,1+bright*.97,bright>.87?6:(rand()<.55?1:2),(.48+bright*.49)*(.42+.58*z),.14+rand()*.33)
+ }}
+for(const r of [26,48,70,94,119,150,178,202,220,239,243]){
+ const n=Math.floor(r*tau/(r>220?.88:1.7));for(let i=0;i<n;i++){
+ let a=i*tau/n,x=cos(a)*r,y=sin(a)*r;sample(x,y,r>220?1.7:1.08,tint(x,y),r>220?.85:.45,.28+r*.0022)
+ }}
+for(let i=-269;i<=269;i++){sample(i,0,1.3,i<0?0:4,.85,.66);sample(0,i,1.3,i<0?0:3,.78,.62)}
+for(let i=0;i<(mobile?2400:5100);i++){
+ let a=rand()*tau,d=Math.pow(rand(),2.6),r=245+d*67+(rand()-.5)*16,x=r*cos(a)*(1+d*.17),y=r*sin(a)*.96;
+ const c=tint(x,y),size=.52+Math.pow(rand(),4)*3.1,alpha=.12+rand()*.74;
+ sample(x,y,size,c,alpha,.51+rand()*.5);if(i%8===0)dust.push({a,r,c,size,alpha})
+}
+cloud.sort((a,b)=>a.c-b.c);
+function haze(g,x,y,r,color,intensity=1){
+ const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,color);f.addColorStop(.24,color+'86');f.addColorStop(1,color+'00');g.globalAlpha=intensity;g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r);g.globalAlpha=1
+}
+function line(g,points,color,width,blur=0){
+ g.beginPath();g.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+ g.strokeStyle=color;g.lineWidth=width;g.shadowColor=color;g.shadowBlur=blur;g.stroke();g.shadowBlur=0
+}
+function circle(g,r,color,width=1,a=0,b=tau){
+ g.beginPath();g.arc(0,0,r,a,b);g.strokeStyle=color;g.lineWidth=width;g.stroke()
+}
+function grid(g){
+ g.globalCompositeOperation='lighter';
+ haze(g,0,0,210,'#04114d',.88);
+ for(let i=0;i<60;i++){
+ const a=i*tau/60,x=cos(a),y=sin(a);line(g,[x*220,y*220,x*(i%5?225:239),y*(i%5?225:239)],'#1ca6ff85',1);
+ if(i%5===0)line(g,[x*33,y*33,x*237,y*237],'#267bf94a',.9);
+ }
+ for(let r of [26,48,70,94,119,150,178,202,220])circle(g,r,'#297dff66',.8);
+ for(let i=0;i<100;i++){
+ let a=i*tau/100,x=cos(a)*242,y=sin(a)*242;
+ let color=x>45?'#fe00c6':x<-60?'#008fff':'#3e2aff';
+ if(x<-80&&y<-110||x>85&&y>95)color='#00d7fc';
+ haze(g,x,y,39,color,.23);circle(g,241,color+'a0',2,a,a+.063);
+ }
+ circle(g,242,'#77afff',1.2);circle(g,236,'#276afc',1);
+ for(let i=0;i<32;i++){
+ const a=i*tau/32,x=cos(a)*241,y=sin(a)*241;haze(g,x,y,23,x*y>0?'#02beff':'#ea26fb',.42)
+ }
+ line(g,[-305,0,260,0],'#29c8ff9c',.85,6);line(g,[0,-253,0,251],'#45beff82',1,5);
+ g.globalCompositeOperation='source-over'
+}
+function points(g,t){
+ let prev=-1;
+ for(const v of cloud){
+ let x=v.x,y=v.y,intensity=v.a;
+ if(t<4.2){
+  const u=ease(clamp((t-.18-v.delay)/2.12)),f=sin(pi*u),angle=v.orbit*f,dx=v.ox*(1-u),dy=v.oy*(1-u);
+  x=(x*u+dx*cos(angle)-dy*sin(angle))/(1+v.z*f*.63);
+  y=(y*u+dy*cos(angle)+dx*sin(angle))/(1+v.z*f*.63);
+  intensity*=.36+.64*u
+ }
+ if(prev!==v.c){g.fillStyle=colors[v.c];prev=v.c}
+ g.globalAlpha=intensity;g.fillRect(x-v.size*.5,y-v.size*.5,v.size,v.size)
+ }
+ g.globalAlpha=1
+}
+function flash(g,x,y,r,c,a){
+ haze(g,x,y,r,c,a);haze(g,x,y,r*.35,c,a);
+ g.globalAlpha=a;g.fillStyle='#fff';g.beginPath();g.arc(x,y,r*.077,0,tau);g.fill();g.globalAlpha=1
+}
+function sweep(t){
+ const g=ctx,age=t-4.14,k=clamp(age/.56);if(!k)return;
+ const a=age*.825-1.42;g.save();g.globalCompositeOperation='lighter';
+ for(const d of dust){const phi=d.a+sin(t*.5+d.r)*.075,r=d.r+6*sin(1.3*t+phi*2);g.fillStyle=colors[d.c];g.globalAlpha=k*d.alpha*(.55+.45*sin(t*2+d.a*86));g.fillRect(r*cos(phi),r*sin(phi),d.size,d.size)}
+ g.globalAlpha=1;
+ for(const [x,y,c,i] of [[-247,0,4,1],[-286,-115,0,2],[276,145,0,3],[313,-29,4,4],[-84,88,4,5],[131,-212,5,6],[89,95,0,7],[-56,-97,1,8]]){
+ let p=(t*.53+i*.168)%1;flash(g,x,y,18+9*sin(i+t),colors[c],k*(.72+.28*sin(i+t*2)));g.save();g.translate(x,y);g.globalAlpha=(1-p)*k*.65;circle(g,3+p*16,colors[c],1);g.restore()
+ }
+ g.rotate(a);g.globalAlpha=k;
+ const f=g.createConicGradient(-.52,0,0);f.addColorStop(0,'#ff0fdd00');f.addColorStop(.051,'#ff18be45');f.addColorStop(.078,'#ff2bffc4');f.addColorStop(.0827,'#fff2ff');f.addColorStop(.083,'#ea35ff00');f.addColorStop(1,'#ea35ff00');
+ g.fillStyle=f;g.beginPath();g.arc(0,0,240,-.52,0);g.lineTo(0,0);g.fill();
+ line(g,[0,0,242,0],'#ff31f1',6,16);line(g,[0,0,243,0],'#fff4ff',2,5);
+ flash(g,233,0,46,'#ff20d6',k*.78);g.restore();
+ g.globalCompositeOperation='lighter';flash(g,0,0,50+4*sin(3*t),'#ff05ed',k);circle(g,5.5,'white',3);g.globalCompositeOperation='source-over'
+}
+let now=reduce.matches?12.5:0,paused=reduce.matches,frame=0,last=0;
+function resize(){
+ let scale=Math.min(2,devicePixelRatio)*cv.clientWidth/802;
+ for(const g of [ctx,fixed]){g.canvas.width=Math.round(802*scale);g.canvas.height=Math.round(526*scale);g.setTransform(scale,0,0,scale,g.canvas.width/2,g.canvas.height/2)}
+ grid(fixed);points(fixed,5);paint(now)
+}
+function paint(t){
+ ctx.clearRect(-402,-264,804,528);
+ if(t<4.2){if(t>3.36){ctx.save();ctx.globalAlpha=clamp((t-3.36)/.84);ctx.drawImage(cache,-401,-263,802,526);ctx.restore()}points(ctx,t)}
+ else ctx.drawImage(cache,-401,-263,802,526);
+ sweep(t);
+ badges.forEach((b,i)=>{const u=ease(clamp((t-4.7-i*.32)/.64));b.style.opacity=u;b.style.transform='translate(-50%,-50%) scale('+(.52+u*.48)+')'})
+}
+function tick(clock){
+ if(last)now+=Math.min(.1,(clock-last)*.001);last=clock;paint(now);frame=requestAnimationFrame(tick)
+}
+function sync(){
+ cancelAnimationFrame(frame);last=0;
+ const name=copy[paused?10:9];$('#pause').title=name;$('#pause').setAttribute('aria-label',name);
+ $('#pause path').setAttribute('d',paused?'M5 2l12 8-12 8z':'M4 3h4v14H4zm8 0h4v14h-4z');
+ if(!paused&&!document.hidden)frame=requestAnimationFrame(tick)
+}
+$('#pause').onclick=()=>{paused=!paused;sync()};
+$('#replay').onclick=()=>{now=0;paused=false;sync()};
+reduce.addEventListener('change',()=>{paused=reduce.matches;if(paused)now=12.5;paint(now);sync()});
+document.addEventListener('visibilitychange',sync);new ResizeObserver(resize).observe(cv);resize();sync();</script><script>
+if(window.parent===window){document.querySelector('.explore').onclick=e=>{e.preventDefault();location.href='index.html?lang='+document.documentElement.lang+'#radar'}}else{
+ const send=dest=>window.parent.postMessage({buscoExperience:dest},'*');
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();send('home')}});
+ document.querySelector('.brand').onclick=e=>{e.preventDefault();send('home')};
+ const target=document.querySelector('.explore');
+ target.onclick=e=>{e.preventDefault();send('ai')};
+}
+</script></body></html>
