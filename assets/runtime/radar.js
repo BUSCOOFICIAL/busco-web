@@ -62,6 +62,7 @@ function render(){
 }
 function track(type,action,id){window.BUSCO_TRACK?.(type,{surface:'radar',action:action+(current?'/'+current:''),tool_slug:id})}
 function open(id=''){
+ if(!portal.open&&!id){term='';filter='';featured=false;order='desc';limit=9;position=0}
  if(!busy)load();
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
@@ -88,6 +89,10 @@ for(const el of [home,portal,partner])el.addEventListener('click',e=>{
 });
 portal.onclose=()=>{if(!q('.bc-modal.open')&&document.activeElement===document.body)backTo?.focus({preventScroll:true})};
 let indexed=new Set();
+function applyFeed(all,now){
+ const visible=all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&Date.parse(x.verified)<=now&&Date.parse(x.published)<=now&&href(x.url)&&Array.isArray(x.tools));
+ rawRows=[...new Map(visible.map(x=>[x.id,x])).values()].sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||Date.parse(b.original)-Date.parse(a.original));
+}
 async function load(){
  if(busy)return;busy=true;
  try{
@@ -101,16 +106,24 @@ async function load(){
           if(link&&current)link.href=permalink(current);
         }).catch(()=>{});
     }
-    let all=[];
+    let all=[],now=Date.now();
     for(let page=0;page<20;page++){
       const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
       if(!res.ok)throw Error();const data=await res.json();if(!Array.isArray(data))throw Error();
-      all.push(...data);if(data.length<50)break;
+      now=Date.parse(res.headers.get('date'))||Date.now();all.push(...data);if(data.length<50)break;
     }
-    rawRows=[...new Map(all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&Date.parse(x.verified)<=Date.now()&&Date.parse(x.published)<=Date.now()&&href(x.url)&&Array.isArray(x.tools)).map(x=>[x.id,x])).values()];
+    applyFeed(all,now);
   }
   error=false;
- }catch{error=true}finally{busy=false;drawHome();if(portal.open){if(current){if(!rows.some(x=>x.id===current))current='';render()}else results()}}
+ }catch{
+  error=true;
+  if(!rawRows.length&&location.protocol!=='file:'){
+   try{
+    const res=await fetch('/radar/latest.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)});
+    if(res.ok)applyFeed(await res.json(),Date.parse(res.headers.get('date'))||Date.now());
+   }catch{/* leave the retry control available */}
+  }
+ }finally{busy=false;drawHome();if(portal.open){if(current){if(!rows.some(x=>x.id===current))current='';render()}else results()}}
 }
 new MutationObserver(()=>{drawHome();if(portal.open){if(current&&!rows.some(x=>x.id===current))current='';render()}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 drawHome();
@@ -128,6 +141,7 @@ function route(){
 window.addEventListener('hashchange',route);
 window.addEventListener('load',route,{once:true});
 if(location.protocol!=='file:'&&window.BUSCO_RADAR_ENABLED===true){
+ window.addEventListener('pageshow',e=>{if(e.persisted&&portal.open)load()});
  setInterval(()=>{if(portal.open&&!document.hidden)load()},300000);
  document.addEventListener('visibilitychange',()=>{if(portal.open&&!document.hidden)load()});
 }

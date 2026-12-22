@@ -80,7 +80,7 @@ def render(rows):
 <title>{E(title)} | BUSCO</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}">{links}
 <meta property="og:type" content="{social}"><meta property="og:title" content="{E(title)} | BUSCO"><meta property="og:url" content="{url}"><meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{E(schema.get('image',BASE+'assets/busco-social.png'))}">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/assets/runtime/identity.css"><link rel="stylesheet" href="/assets/runtime/radar.css">
-<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js"></script></head>
+<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js?v=live2"></script></head>
 <body><!--BUSCO-RADAR-6--><div class="radar r5"><a href="#main" class="skip">{T('Saltar al contenido','Skip to content','Ves al contingut')}</a>
 <nav class="mast" aria-label="BUSCO"><a class="brand" href="{home}"><img width="142" height="46" alt="BUSCO" src="/assets/media/6054e7be17a982400b79.webp"></a>
 <a class="section-link" href="/{routes[i]}">{label}</a><a class="rcta" data-action="compare" href="{home}#comparador">{T('Comparador','Compare tools','Comparador')} ↗</a>
@@ -108,7 +108,7 @@ def render(rows):
         label=T('Radar IA','AI Radar','Radar IA')
         kinds=dict(zip('news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(),T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|')))
         cards=[]
-        bylang[l].sort(key=lambda x:(stamp(x[0]['original']),stamp(x[0]['published'])),reverse=True)
+        bylang[l].sort(key=lambda x:(stamp(x[0]['published']),stamp(x[0]['original'])),reverse=True)
         for r,available in bylang[l]:
             slug=r['id']+'/'
             text=' '.join((r['category'],r['title'],r['summary'])).lower()
@@ -159,6 +159,9 @@ def render(rows):
         for f in Path(folder).glob('*/index.html'):
             if f not in expected and re.fullmatch('[a-f0-9-]{36}',f.parent.name) and not f.is_symlink() and f.resolve().is_relative_to(Path.cwd().resolve()) and '<!--BUSCO-RADAR-6-->' in f.read_text(encoding='utf8'):f.unlink()
     Path('radar-sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(entries)+'</urlset>',encoding='utf8')
+    # Same public entries as the rendered pages, in BUSCO publication order.
+    snapshot=sorted((r for r in rows if r.get('id') in seen),key=lambda r:(stamp(r['published']),stamp(r['original'])),reverse=True)
+    Path('radar/latest.json').write_text(json.dumps(snapshot[:100],ensure_ascii=False),encoding='utf8')
     Path('radar/status.json').write_text(json.dumps({'built':datetime.now(timezone.utc).isoformat(),'ids':sorted(seen)}),encoding='utf8')
 if __name__=='__main__':
     for attempt in range(3):

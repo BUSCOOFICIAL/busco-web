@@ -54,11 +54,11 @@
   const date=v=>new Date(v).toLocaleDateString(lang,{timeZone:'UTC'});
   const categories='news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(' ');
   const labels=t('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|');
-  function add(item,next){
+  function add(item,next,now){
     if(item.id==='49613e13-2e8c-4417-8ecd-5f1dae9c55d1')return;
     const text=item.translations?.[lang]||(item.lang===lang&&item);
     if(!text||text.lang!==lang||!text.body||!text.title||!text.summary||!text.uses||
-       item.status!=='published'||!(Date.parse(item.verified)<=Date.now())||!(Date.parse(item.published)<=Date.now())||!item.url?.startsWith('https://'))return;
+       item.status!=='published'||!(Date.parse(item.verified)<=now)||!(Date.parse(item.published)<=now)||!item.url?.startsWith('https://'))return;
     const existing=published.get(item.id);
     if(existing && existing.querySelector('h3')?.textContent===text.title &&
        existing.querySelector('p')?.textContent===text.summary){
@@ -85,14 +85,18 @@
     const c=window.BUSCO_CONFIG;
     if(!rows.length)status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
     try{
-      const next=new Map();
+      const next=new Map(), incoming=[];
+      let now=Date.now();
       for(let page=0;page<200;page++){
         const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
         if(!res.ok)throw Error();
         const data=await res.json();if(!Array.isArray(data))throw Error();
-        data.forEach(item=>add(item,next));
+        now=Date.parse(res.headers.get('date'))||Date.now();
+        incoming.push(...data);
         if(data.length<50)break;
       }
+      incoming.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||Date.parse(b.original)-Date.parse(a.original));
+      incoming.forEach(item=>add(item,next,now));
       rows.splice(0,rows.length,...next.values());
       refresh();
     }catch{if(rows.length)return;status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}finally{loading=false}
@@ -100,5 +104,6 @@
   load();
   const poll=()=>{if(!document.hidden && Date.now()-last>=285000)load()};
   setInterval(poll,300000);
-  document.addEventListener('visibilitychange',poll);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>15000)load()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)load()});
 })();
