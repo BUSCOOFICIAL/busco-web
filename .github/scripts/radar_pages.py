@@ -139,10 +139,10 @@ def render(rows):
             schema={'@type':'Article','headline':r['title'],'datePublished':r['published'],'dateModified':r['updated'],'author':org,'citation':r['url'],'mainEntityOfPage':BASE+routes[i]+slug}
             if r.get('image'):schema['image']=r['image']
             page(slug,r['title'],r['summary'],body,available,schema,r['updated'])
-        intro=T('Descubre qué cambia en inteligencia artificial y herramientas digitales. Analizamos lanzamientos, funciones y precios para que sepas a quién afectan y cómo aprovecharlos.','Find out what is changing in AI and digital tools. Explore launches, features and pricing, who is affected and how to use each change.','Descobreix què canvia en intel·ligència artificial i eines digitals. Analitzem llançaments, funcions i preus perquè sàpigues a qui afecten i com aprofitar-los.')
+        intro=T('Noticias de inteligencia artificial, robótica y herramientas digitales. Te contamos qué ha cambiado y a quién le afecta.','News about AI, robotics and digital tools. See what changed and who it affects.','Notícies d’intel·ligència artificial, robòtica i eines digitals. T’expliquem què ha canviat i a qui afecta.')
         heading=T('Radar IA · Noticias de inteligencia artificial y herramientas digitales','AI Radar · AI news and digital tools','Radar IA · Notícies d’intel·ligència artificial i eines digitals')
         all_label=T('Todas','All','Totes')
-        body=f"""<header class="intro"><div class="topic">BUSCO / {T('Vigilancia tecnológica','Technology watch','Vigilància tecnològica')}</div><h1>{label.upper()}</h1><p class="lead">{intro}</p></header>
+        body=f"""<header class="intro"><div class="topic">BUSCO / {T('Noticias','News','Notícies')}</div><h1>{label.upper()}</h1><p class="lead">{intro}</p></header>
 <div id="filters" class="filters" hidden><label>{T('Buscar por herramienta, tema o fuente','Search by tool, topic or source','Cerca per eina, tema o font')}<input id="query" type="search"></label>
 <label>{T('Categoría','Category','Categoria')}<select id="topic"><option value="">{all_label}</option></select></label>
 <label>{T('Tipo de novedad','Update type','Tipus de novetat')}<select id="kind"><option value="">{all_label}</option></select></label>
