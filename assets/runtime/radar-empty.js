@@ -1,71 +1,78 @@
-/* The static publisher leaves this fallback only on an empty Spanish index. */
+/* Enhance the static Radar. Published HTML remains usable if the public feed is offline. */
 (() => {
-  'use strict';
-  const cfg = window.BUSCO_CONFIG || {};
-  const status = document.getElementById('status');
-  const results = document.getElementById('results');
-  const more = document.getElementById('more');
+  const q = id => document.getElementById(id);
   const lang = document.documentElement.lang;
-  const t = (es, en, ca) => ({es, en, ca})[lang] || es;
-  let page = 0;
-
-  function element(tag, value) {
-    const node = document.createElement(tag);
-    node.textContent = value;
-    return node;
-  }
-
-  function add(item) {
-    if (item.status !== 'published' || !Number.isFinite(Date.parse(item.verified)) ||
-        !(Date.parse(item.published) <= Date.now())) return;
-    const text = item.translations?.[lang] || (item.lang === lang && item);
-    if (!text) return;
-    const card = document.createElement('article');
-    card.className = 'rbox';
-    const date = new Date(item.published).toLocaleDateString(lang);
-    card.append(element('small', [item.category, item.source, date].filter(Boolean).join(' · ')),
-      element('h2', text.title), element('p', text.summary || text.body));
-    if (text.uses) card.append(element('p', text.uses));
-    if (URL.canParse(item.url) && new URL(item.url).protocol === 'https:') {
-      const link = element('a', t('Consultar fuente original ↗','View original source ↗','Consulta la font original ↗'));
-      link.href = item.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      card.append(link);
+  const t = (es,en,ca) => ({es,en,ca})[lang];
+  const track = (type,action,tool_slug) => window.BUSCO_TRACK?.(type,{surface:'radar',action,tool_slug});
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[data-action]');
+    if(a)track('guide_apply',a.dataset.action,a.dataset.tool);
+  });
+  const results=q('results');
+  track('guide_open',results?'portal':'read');
+  if(!results)return;
+  const status=q('status'),stars=q('stars'),more=q('more');
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const rows=Array.from(results.children);
+  let page=0,limit=12;
+  function refresh(){
+    for(const id of ['topic','kind']){
+      const select=q(id),v=select.value;
+      select.length=1;
+      for(const value of new Set(rows.map(r=>r.dataset[id])))select.add(new Option(value,value));
+      select.value=v;
     }
-    results.append(card);
+    q('filters').hidden=!rows.length;
+    render();
   }
-
-  async function load() {
-    if (more.disabled) return;
-    more.disabled = true;
-    status.textContent = t('Cargando publicaciones…','Loading posts…','S’estan carregant les publicacions…');
-    try {
-      const base = String(cfg.supabaseUrl || '').replace(/\/$/, '');
-      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base) || !cfg.publishableKey) throw Error();
-      const response = await fetch(base + '/rest/v1/rpc/radar_feed', {
-        method: 'POST',
-        headers: {apikey: cfg.publishableKey, 'Content-Type': 'application/json'},
-        body: JSON.stringify({page_no: page}),
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (!Array.isArray(data)) throw Error();
-      data.forEach(add);
-      page++;
-      more.hidden = data.length < 50;
-      const count = results.childElementCount;
-      status.textContent = count === 1 ? t('1 publicación disponible','1 post available','1 publicació disponible') :
-        count ? count + t(' publicaciones disponibles',' posts available',' publicacions disponibles') : t('Todavía no hay publicaciones aprobadas. Vuelve pronto.','No approved posts yet. Check back soon.','Encara no hi ha publicacions aprovades. Torna aviat.');
-    } catch {
-      status.textContent = t('No se han podido cargar las publicaciones. Inténtalo más tarde.','Could not load posts. Try again later.','No s’han pogut carregar les publicacions. Torna-ho a provar més tard.');
-      more.hidden = true;
-    } finally {
-      more.disabled = false;
+  function render(){
+    const terms=norm(q('query').value).trim().split(/\s+/);
+    const matches=rows.filter(r=>['topic','kind'].every(k=>!q(k).value||q(k).value===r.dataset[k])&&terms.every(w=>norm(r.textContent).includes(w)));
+    if(q('order').value==='old')matches.reverse();
+    const top=matches.filter(r=>r.dataset.star==='1').slice(0,3);
+    const rest=matches.filter(r=>!top.includes(r));
+    stars.replaceChildren(...top);stars.parentElement.hidden=!top.length;
+    results.replaceChildren(...rest.slice(0,limit));q('recent').hidden=!rest.length;
+    more.hidden=rest.length<=limit;
+    status.textContent=matches.length?t('Resultados','Results','Resultats')+' · '+matches.length:
+      rows.length?t('Sin coincidencias','No matches','Sense coincidències'):t('Todavía no hay noticias verificadas.','No verified news yet.','Encara no hi ha notícies verificades.');
+  }
+  q('filters').addEventListener('input',()=>{limit=12;render()});
+  more.onclick=()=>{limit+=12;render()};
+  if(rows.length){refresh();return}
+  // Fallback for an index deployed before the first successful static build.
+  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
+  const date=v=>new Date(v).toLocaleDateString(lang,{timeZone:'UTC'});
+  const categories='news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(' ');
+  const labels=t('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|');
+  function add(item){
+    const text=item.translations?.[lang]||(item.lang===lang&&item);
+    if(!text||text.lang!==lang||!text.body||!text.title||!text.summary||!text.uses||
+       item.status!=='published'||!(Date.parse(item.verified)<=Date.now())||!(Date.parse(item.published)<=Date.now())||!item.url?.startsWith('https://'))return;
+    const card=el('article','');card.className='rbox item';
+    card.dataset.topic=labels[categories.indexOf(item.category)]||labels[0];
+    card.dataset.kind=item.category==='guide'?labels[6]:item.category==='analysis'?labels[7]:labels[3];
+    card.dataset.star=item.featured?'1':'0';
+    const detail=el('details',''),src=el('a',item.source+' ↗');src.href=item.url;src.rel='noopener noreferrer';
+    detail.append(el('summary',t('Leer análisis','Read analysis','Llegeix l’anàlisi')),el('p',text.body),el('p',text.uses),src);
+    for(const key of ['price','alternatives'])if(text[key])detail.append(el('p',text[key]));
+    for(const id of item.tools||[])if(/^[a-z0-9-]+$/.test(id)){
+      const a=el('a',id+' ↗');a.href='/'+t('herramientas','en/tools','ca/eines')+'/'+id+'/';a.dataset.action='profile';a.dataset.tool=id;detail.append(' ',a);
     }
+    card.append(el('small',card.dataset.topic+' · '+date(item.original)),el('h3',text.title),el('p',text.summary),el('small',item.source+' · '+t('Publicado','Published','Publicat')+' '+date(item.published)+' · '+t('Actualizado','Updated','Actualitzat')+' '+date(item.updated)),detail);
+    rows.push(card);
   }
-  more.addEventListener('click', load);
+  async function load(){
+    const c=window.BUSCO_CONFIG;
+    status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
+    try{
+      while(page<200){
+        const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
+        if(!res.ok)throw Error();
+        const data=await res.json();data.forEach(add);page++;refresh();
+        if(data.length<50)break;
+      }
+    }catch{status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}
+  }
   load();
 })();
-

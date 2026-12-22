@@ -15,6 +15,13 @@ concurrency:
   group: busco-pages
   cancel-in-progress: false
 jobs:
+  disabled:
+    if: vars.BUSCO_PAGES_ACTIVE != 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Falta activar BUSCO_PAGES_ACTIVE=yes en Actions."
+          exit 1
   pages:
     if: vars.BUSCO_PAGES_ACTIVE == 'yes'
     environment: github-pages
@@ -34,7 +41,11 @@ jobs:
         env:
           BUSCO_URL: ${{ vars.BUSCO_URL }}
           BUSCO_PUBLIC_KEY: ${{ vars.BUSCO_PUBLIC_KEY }}
+      - name: Preparar solo archivos públicos
+        run: |
+          test -s radar/status.json
+          rsync -a --exclude='.git*' --exclude='*.zip' --exclude='*.py*' --exclude='*.env*' ./ "$RUNNER_TEMP/public/"
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: .
+          path: ${{ runner.temp }}/public
       - uses: actions/deploy-pages@v4

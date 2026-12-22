@@ -24,71 +24,126 @@ def get():
     raise ValueError('page limit')
 def urls_for(slug,available):
     return {langs[i]:BASE+routes[i]+slug for i in range(3) if langs[i] in available}
+from urllib.parse import quote
+import time
+def stamp(value):
+    dt=datetime.fromisoformat(value.replace('Z','+00:00'))
+    if dt.tzinfo is None: raise ValueError('Missing timezone')
+    return dt.astimezone(timezone.utc)
+
 def render(rows):
     expected=set();entries=[];bylang={l:[] for l in langs}
+    catalog=json.loads(Path('assets/runtime/catalog-es.js').read_text(encoding='utf8').split('=',1)[1].strip().rstrip(';'))
+    names={x['id']:x['name'] for x in catalog}
+    seen=set()
     for r in rows:
-        if not (r.get('status')=='published' and r.get('verified') and datetime.fromisoformat(r['published'])<=datetime.now(timezone.utc)):continue
+        if r.get('status')!='published' or not r.get('verified') or stamp(r['published'])>datetime.now(timezone.utc):continue
         if not re.fullmatch('[a-f0-9-]{36}',r['id']):raise ValueError('id')
         u=urlsplit(r['url'])
         if u.scheme!='https' or not u.hostname or u.username or u.password:raise ValueError('url')
-        texts={r['lang']:r,**(r.get('translations') or {})}
-        for l,v in texts.items():
-            if l not in langs:continue
-            if not all(v.get(k) for k in ('title','summary','body','uses')):raise ValueError('incomplete')
-            bylang[l].append(({**r,**v},texts.keys()))
-    def page(i,slug,title,summary,body,available,schema,last=None):
-        l=langs[i];paths=urls_for(slug,available);url=paths[l]
+        if r['id'] in seen:continue
+        texts={**(r.get('translations') or {}),r['lang']:r}
+        usable={l:v for l,v in texts.items() if l in langs and isinstance(v,dict) and v.get('lang')==l and all(isinstance(v.get(k),str) and v[k].strip() for k in ('title','summary','body','uses'))}
+        if r['lang'] not in usable:raise ValueError('Incomplete primary article')
+        seen.add(r['id'])
+        for l,v in usable.items():
+            local={k:v[k] for k in ('title','summary','body','uses','price','alternatives') if v.get(k)}
+            if l!=r['lang']:
+                for k in ('price','alternatives'):local.setdefault(k,None)
+            bylang[l].append(({**r,**local,'lang':l},usable.keys()))
+    def page(slug,title,summary,body,available,schema,last=None):
+        paths=urls_for(slug,available);url=paths[l]
         if 'es' in paths:paths['x-default']=paths['es']
-        links=''.join('<link rel="alternate" hreflang="'+k+'" href="'+v+'">' for k,v in paths.items())
-        alternates=''.join('<a href="'+v+'">'+k.upper()+'</a> ' for k,v in paths.items() if k!='x-default')
+        links=''.join(f'<link rel="alternate" hreflang="{k}" href="{v}">' for k,v in paths.items())
+        alternates=''.join('<a lang="'+k+'" href="'+v+'"'+(' aria-current="page"' if k==l else '')+'>'+k.upper()+'</a>' for k,v in paths.items() if k!='x-default')
         rel=Path(routes[i]+slug+'index.html')
         if rel.is_symlink() or not rel.resolve().is_relative_to(Path.cwd().resolve()):raise ValueError('path')
         rel.parent.mkdir(exist_ok=True,parents=True);expected.add(rel)
-        schema.update({'@context':'https://schema.org','inLanguage':l,'url':url})
-        schema.update(description=summary,mainEntityOfPage=url,publisher={'@type':'Organization','name':'BUSCO','url':BASE})
-        if slug and schema.get('dateModified','')<schema.get('datePublished',''):schema['dateModified']=schema['datePublished']
-        social='<meta property="og:type" content="'+('article' if slug else 'website')+'"><meta property="og:url" content="'+url+'"><meta property="og:title" content="'+E(title)+' | BUSCO"><meta property="og:description" content="'+E(summary[:165])+'"><meta property="og:locale" content="'+['es_ES','en_GB','ca_ES'][i]+'">'
-        if schema.get('image'):social+='<meta property="og:image" content="'+E(schema['image'])+'">'
-        data=json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')
-        markup='<!doctype html><html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' | BUSCO</title><meta name="description" content="'+E(summary[:165])+'"><link rel="canonical" href="'+url+'">'+links+social+'<link rel="stylesheet" href="/assets/runtime/identity.css"><script type="application/ld+json">'+data+'</script><style>body{background:#000}main{max-width:950px;margin:auto;padding:5vw 5%}header{margin-bottom:42px}article{margin:18px 0}main p{font-size:18px;white-space:pre-line}main a{margin-right:12px}main img{max-width:100%;border-radius:22px}</style></head><body><!--BUSCO-RADAR-6--><main class="r5"><header class="row spread"><a href="/?lang='+l+'">← BUSCO</a><div>'+alternates+'</div></header><a class="over" href="/'+routes[i]+'">BUSCO / '+('AI Radar' if l=='en' else 'Radar IA')+'</a><h1>'+E(title)+'</h1>'+body+'<p><a class="rcta" href="/?lang='+l+'#comparador">'+['Abrir el comparador','Open comparison','Obre el comparador'][i]+'</a></p></main></body></html>'
+        schema.update({'@context':'https://schema.org','inLanguage':l,'url':url,'description':summary,'publisher':org})
+        crumbs=[('BUSCO',BASE+['','en/','ca/'][i]),(label,BASE+routes[i])]
+        if slug:crumbs.append((title,url))
+        trail={'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':pos,'name':k,'item':v} for pos,(k,v) in enumerate(crumbs,1)]}
+        data=json.dumps([schema,trail],ensure_ascii=False).replace('<','\\u003c')
+        desc=summary if len(summary)<=164 else summary[:160].rsplit(' ',1)[0]+'…'
+        social='article' if slug else 'website'
+        home='/?lang='+l
+        markup=f"""<!doctype html><html lang="{l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(title)} | BUSCO</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}">{links}
+<meta property="og:type" content="{social}"><meta property="og:title" content="{E(title)} | BUSCO"><meta property="og:url" content="{url}"><meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{E(schema.get('image',BASE+'assets/busco-social.png'))}">
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/assets/runtime/identity.css"><link rel="stylesheet" href="/assets/runtime/radar.css">
+<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js"></script></head>
+<body><!--BUSCO-RADAR-6--><div class="radar r5"><a href="#main" class="skip">{T('Saltar al contenido','Skip to content','Ves al contingut')}</a>
+<nav class="mast" aria-label="BUSCO"><a class="brand" href="{home}"><img width="142" height="46" alt="BUSCO" src="/assets/media/6054e7be17a982400b79.webp"></a>
+<a class="section-link" href="/{routes[i]}">{label}</a><a class="rcta" data-action="compare" href="{home}#comparador">{T('Comparador','Compare tools','Comparador')} ↗</a>
+<div class="languages">{alternates}</div></nav><main id="main">{body}</main>
+<footer class="actions"><a href="/{comp[i]}">{T('Comparativas','Comparisons','Comparatives')}</a><a href="/{['metodologia','en/methodology','ca/metodologia'][i]}/">{T('Metodología','Methodology','Metodologia')}</a><a href="{home}">← BUSCO</a></footer></div></body></html>"""
         rel.write_text(markup,encoding='utf8')
         entries.append('<url><loc>'+url+'</loc>'+('<lastmod>'+escape(last)+'</lastmod>' if last else '')+links.replace('<link ','<xhtml:link ').replace('>','/>')+'</url>')
+    org={'@type':'Organization','name':'BUSCO','url':BASE}
     for i,l in enumerate(langs):
+        def T(*vs):return vs[i]
+        label=T('Radar IA','AI Radar','Radar IA')
+        kinds=dict(zip('news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(),T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|')))
         cards=[]
+        bylang[l].sort(key=lambda x:(stamp(x[0]['original']),stamp(x[0]['published'])),reverse=True)
         for r,available in bylang[l]:
             slug=r['id']+'/'
-            cards.append('<article class="rbox"><small>'+E(r['published'][:10])+'</small><h2><a href="/'+routes[i]+slug+'">'+E(r['title'])+'</a></h2><p>'+E(r['summary'])+'</p></article>')
-            body='<p>'+E(r['summary'])+'</p><p><small>'+['Publicado','Published','Publicat'][i]+' · '+E(r['published'][:10])+' · '+['Actualizado','Updated','Actualitzat'][i]+' · '+E(r['updated'][:10])+' · '+['Verificado','Verified','Verificat'][i]+' · '+E(r['verified'][:10])+'</small></p>'
+            text=' '.join((r['category'],r['title'],r['summary'])).lower()
+            topic=T('Automatización','Automation','Automatització') if re.search('n8n|automat|workflow',text) else T('Agentes','Agents','Agents') if 'agent' in text else T('Inteligencia artificial','AI','Intel·ligència artificial') if re.search(r'\b(ai|ia|llm|models?|claude|gpt|openai|gemini)\b',text) else T('Software y empresa','Business software','Programari i empresa')
+            kind=kinds.get(r['category'],kinds['news'])
+            if r['category'] in ('automation','agents','enterprise'):kind=kinds['update']
+            def date(k):
+                day=stamp(r[k]).date()
+                return '<time datetime="'+day.isoformat()+'">'+day.strftime('%Y-%m-%d' if l=='en' else '%d/%m/%Y')+'</time>'
+            meta=E(r['source'])+' · '+date('original')+'<br>'+T('Publicado','Published','Publicat')+' '+date('published')
+            if stamp(r['updated'])>stamp(r['published']):meta+=' · '+T('Actualizado','Updated','Actualitzat')+' '+date('updated')
+            tag='<span class="topic">'+topic+' · '+kind+'</span>'
+            featured=bool(r.get('featured'))
+            cards.append(f"""<article class="rbox item" data-topic="{topic}" data-kind="{kind}" data-star="{int(featured)}">{tag}<h3><a href="/{routes[i]}{slug}">{E(r['title'])}</a></h3><p>{E(r['summary'])}</p><div class="meta">{meta}</div></article>""")
+            body=f"""<article class="story">{tag}<h1>{E(r['title'])}</h1><p class="lead">{E(r['summary'])}</p><div class="meta">{meta}</div><p class="byline">{T('Redacción BUSCO','BUSCO editorial team','Redacció BUSCO')} · {T('Verificado','Verified','Verificat')} {date('verified')}</p>"""
             if re.match('^https://[a-zA-Z0-9.-]+/',r.get('image') or ''):body+='<img referrerpolicy="no-referrer" alt="" src="'+E(r['image'])+'">'
-            for k,hd in [('body',['Qué cambia','What changed','Què canvia']),('uses',['Cómo aplicarlo','How to use it','Com aplicar-ho']),('price',['Precio y condiciones','Pricing and terms','Preu i condicions']),('alternatives',['Alternativas','Alternatives','Alternatives'])]:
-                if r.get(k):body+='<h2>'+hd[i]+'</h2><p>'+E(r[k])+'</p>'
-            body+='<p>'+['Fuente original','Original source','Font original'][i]+' · '+E(r['original'][:10])+' · <a rel="noopener noreferrer" href="'+E(r['url'])+'">'+E(r['source'])+' ↗</a></p>'
-            body+='<h2>'+['Comparar opciones','Compare options','Compara opcions'][i]+'</h2>'
+            for k,hd in [('body',T('Qué cambia y a quién afecta','What changes and who is affected','Què canvia i a qui afecta')),('uses',T('Cómo aprovecharlo','How to use it','Com aprofitar-ho')),('price',T('Precio y condiciones','Pricing and terms','Preu i condicions')),('alternatives',T('Alternativas','Alternatives','Alternatives'))]:
+                if r.get(k):body+='<h2>'+hd+'</h2><p>'+E(r[k])+'</p>'
+            body+='<p>'+T('Fuente original','Original source','Font original')+' · '+date('original')+' · <a rel="noopener noreferrer" target="_blank" href="'+E(r['url'])+'">'+E(r['source'])+' ↗</a></p>'
+            body+='<h2>'+T('Comparar opciones','Compare options','Compara opcions')+'</h2><div class="actions">'
             for t in r['tools']:
-                if re.fullmatch('[a-z0-9-]+',t) and Path(tools[i]+t+'/index.html').is_file():body+='<a href="/'+tools[i]+t+'/">'+E(t)+'</a> '
-            body+='<a href="/'+comp[i]+'">'+['Comparativas','Comparisons','Comparatives'][i]+'</a>'
+                if t in names and Path(tools[i]+t+'/index.html').is_file():
+                    body+=f'<a data-action="profile" data-tool="{t}" href="/{tools[i]}{t}/">{E(names[t])}</a><a class="rcta" data-action="tool" data-tool="{t}" href="/?lang={l}&amp;q={quote(names[t])}#comparador">{T("Comparar","Compare","Compara")} {E(names[t])} ↗</a>'
+            body+='<a data-action="alternatives" href="/'+comp[i]+'">'+T('Explorar alternativas','Explore alternatives','Explora alternatives')+'</a></div>'
             for other,_ in [z for z in bylang[l] if z[0]['id']!=r['id'] and (z[0]['category']==r['category'] or set(r['tools'])&set(z[0]['tools']))][:3]:
                 body+='<p><a href="/'+routes[i]+other['id']+'/">'+E(other['title'])+'</a></p>'
-            schema={'@type':'Article','headline':r['title'],'datePublished':r['published'],'dateModified':r['updated'],'author':{'@type':'Organization','name':'BUSCO','url':BASE},'citation':r['url'],'description':r['summary']}
+            body+='</article>'
+            schema={'@type':'Article','headline':r['title'],'datePublished':r['published'],'dateModified':r['updated'],'author':org,'citation':r['url'],'mainEntityOfPage':BASE+routes[i]+slug}
             if r.get('image'):schema['image']=r['image']
-            page(i,slug,r['title'],r['summary'],body,available,schema,r['updated'])
-        intro=['Novedades verificadas sobre herramientas digitales, automatización, software empresarial e inteligencia artificial.','Verified updates on digital tools, automation, business software and AI.','Novetats verificades sobre eines digitals, automatització, programari empresarial i intel·ligència artificial.'][i]
-        heading=['Radar IA · Noticias y herramientas digitales','AI Radar · News and digital tools','Radar IA · Notícies i eines digitals'][i]
-        if not cards:
-            empty_feed = '<p id="status" role="status">Todavía no hay publicaciones verificadas.</p><div id="results"></div><button class="soft" id="more" hidden>Cargar más</button><script src="/config.js"></script><script src="/assets/runtime/radar-empty.js"></script>'
-            empty_feed=empty_feed.replace('Todavía no hay publicaciones verificadas.', ['Todavía no hay publicaciones verificadas.','No verified posts yet.','Encara no hi ha publicacions verificades.'][i]).replace('Cargar más',['Cargar más','Load more','Carrega’n més'][i])
-        else:
-            empty_feed = ''
-        body='<p>'+intro+'</p>'+(''.join(cards) or empty_feed or '<p>'+['Todavía no hay publicaciones verificadas.','No verified posts yet.','Encara no hi ha publicacions verificades.'][i]+'</p>')+'<a href="/?lang='+l+'#radar">'+['Buscar y filtrar','Search and filter','Cerca i filtra'][i]+'</a>'
-        page(i,'',heading,intro,body,langs,{'@type':'CollectionPage','name':heading,
-            'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':pos,'url':BASE+routes[i]+r['id']+'/','name':r['title']} for pos,(r,_) in enumerate(bylang[l],1)]}})
+            page(slug,r['title'],r['summary'],body,available,schema,r['updated'])
+        intro=T('Descubre qué cambia en inteligencia artificial y herramientas digitales. Analizamos lanzamientos, funciones y precios para que sepas a quién afectan y cómo aprovecharlos.','Find out what is changing in AI and digital tools. Explore launches, features and pricing, who is affected and how to use each change.','Descobreix què canvia en intel·ligència artificial i eines digitals. Analitzem llançaments, funcions i preus perquè sàpigues a qui afecten i com aprofitar-los.')
+        heading=T('Radar IA · Noticias de inteligencia artificial y herramientas digitales','AI Radar · AI news and digital tools','Radar IA · Notícies d’intel·ligència artificial i eines digitals')
+        all_label=T('Todas','All','Totes')
+        body=f"""<header class="intro"><div class="topic">BUSCO / {T('Vigilancia tecnológica','Technology watch','Vigilància tecnològica')}</div><h1>{label.upper()}</h1><p class="lead">{intro}</p></header>
+<div id="filters" class="filters" hidden><label>{T('Buscar por herramienta, tema o fuente','Search by tool, topic or source','Cerca per eina, tema o font')}<input id="query" type="search"></label>
+<label>{T('Categoría','Category','Categoria')}<select id="topic"><option value="">{all_label}</option></select></label>
+<label>{T('Tipo de novedad','Update type','Tipus de novetat')}<select id="kind"><option value="">{all_label}</option></select></label>
+<label>{T('Orden','Sort','Ordre')}<select id="order"><option value="new">{T('Recientes','Newest','Recents')}</option><option value="old">{T('Anteriores','Oldest','Antigues')}</option></select></label></div>
+<p role="status" id="status"></p><section class="featured" hidden><h2>{T('Destacadas','Highlights','Destacades')}</h2><div class="cards" id="stars"></div></section>
+<section id="recent"><h2>{T('Noticias recientes','Recent news','Notícies recents')}</h2><div class="cards" id="results">{''.join(cards)}</div></section>
+<button class="soft" id="more" hidden>{T('Mostrar más','Load more','Mostra’n més')}</button>"""
+        page('',heading,intro,body,langs,{'@type':'CollectionPage','name':heading,'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':pos,'url':BASE+routes[i]+r['id']+'/','name':r['title']} for pos,(r,_) in enumerate(bylang[l],1)]}})
         hp=Path(['index.html','en/index.html','ca/index.html'][i])
         old=hp.read_text(encoding='utf8')
-        assert '<!--radar-feed-->' in old
-        new=re.sub('<!--radar-feed-->.*?<!--/radar-feed-->',lambda m:'<!--radar-feed-->'+''.join(cards[:3])+'<!--/radar-feed-->',old,count=1,flags=re.S)
+        new=re.sub('<!--radar-feed-->.*?<!--/radar-feed-->','',old,flags=re.S)
         if old!=new:hp.write_text(new,encoding='utf8')
     for folder in routes:
         for f in Path(folder).glob('*/index.html'):
             if f not in expected and re.fullmatch('[a-f0-9-]{36}',f.parent.name) and not f.is_symlink() and f.resolve().is_relative_to(Path.cwd().resolve()) and '<!--BUSCO-RADAR-6-->' in f.read_text(encoding='utf8'):f.unlink()
     Path('radar-sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(entries)+'</urlset>',encoding='utf8')
-if __name__=='__main__':render(get())
+    Path('radar/status.json').write_text(json.dumps({'built':datetime.now(timezone.utc).isoformat(),'ids':sorted(seen)}),encoding='utf8')
+if __name__=='__main__':
+    for attempt in range(3):
+        try:
+            rows=get()
+            break
+        except (OSError,ValueError):
+            if attempt==2:raise
+            time.sleep(2**attempt)
+    render(rows)
+

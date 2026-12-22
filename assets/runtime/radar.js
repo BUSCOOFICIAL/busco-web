@@ -6,7 +6,7 @@ const lang=()=>document.documentElement.lang.split('-')[0];
 const T=(es,en,ca)=>({en,ca})[lang()]||es;
 const categories=()=>T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios y planes|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Nuevas herramientas|Automatización|Agentes IA|Software empresarial|Alternativas','News|Launches|Features|Updates|Pricing|Free tools|Guides|Comparisons|Trends|Business|Discontinued|New tools|Automation|AI agents|Business software|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus i plans|Gratuïtes|Guies|Comparatives|Tendències|Negoci|Retirades|Eines noves|Automatització|Agents IA|Programari empresarial|Alternatives').split('|');
 const label=c=>categories()[codes.indexOf(c)]||c;
-const home=q('#brief5'),portal=q('#portal5'),partner=q('#partner5');
+const portal=q('#portal5'),partner=q('#partner5');
 let rawRows=[],rows=[],error=false,filter='',term='',order='desc',featured=false,current='',busy=false,backTo,limit=9,position=0;
 const date=s=>s?new Date(s).toLocaleString(lang(),{dateStyle:'medium',timeStyle:'short'}):'';
 const href=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?esc(s):''}catch{return ''}};
@@ -20,8 +20,9 @@ function item(r){return '<article class="rbox item">'+(href(r.image)?'<img loadi
 function drawHome(){
  rows=rawRows.filter(x=>x.lang===lang()||x.translations?.[lang()]).map(x=>({...x,...x.translations?.[lang()]}));
  partner.innerHTML='<div class="partner rbox"><img src="assets/media/proyectate.png" alt="PROYÉCTATE by Clara Melero"><small class="over">'+T('Socio tecnológico de BUSCO','BUSCO technology partner','Soci tecnològic de BUSCO')+'</small><h3>'+T('PROYÉCTATE by Clara','PROYÉCTATE by Clara','PROYÉCTATE by Clara')+'</h3><p>'+T('PROYÉCTATE by Clara Melero es un Laboratorio de Crecimiento Comercial. Unimos estrategia comercial, diseño, desarrollo, IA y automatización para crear herramientas a medida de tu negocio.','PROYÉCTATE by Clara Melero is a Commercial Growth Lab. Together we blend sales strategy, design, development, AI and automation to build tools for your business.','PROYÉCTATE by Clara Melero és un Laboratori de Creixement Comercial. Unim estratègia comercial, disseny, desenvolupament, IA i automatització per crear eines a mida del teu negoci.')+'</p>'+button('portfolio','',T('Descubre cómo lo hacemos','Discover how we work','Descobreix com ho fem'))+'</div>';
- const chosen=[...new Set([rows.find(x=>x.featured),rows[0],rows.find(x=>x.category==='launch'),...rows].filter(Boolean))].slice(0,3);
- home.innerHTML='<div class="strip rbox"><div class="signal" aria-hidden="true"><i class="radar-beam"></i></div><div><p class="over">BUSCO &nbsp; / &nbsp; '+T('Vigilancia tecnológica','Technology watch','Vigilància tecnològica')+'</p><h2>'+(lang()==='en'?'<em>A<span class="radar-i">I</span></em> Radar':'Radar <em><span class="radar-i">I</span>A</em>')+'</h2>'+(rows.length?'<p>'+T('Última actualización','Last update','Última actualització')+' · '+esc(date(rows.map(r=>r.updated).sort().at(-1)))+'</p>':empty())+'</div>'+more()+'</div>'+(chosen.length?'<div class="cards">'+chosen.map(item).join('')+'</div>':'');
+ const path=lang()==='es'?'':lang()+'/';
+ const link=q('#topics6 a[href*="radar/"]');
+ if(link)link.href=path+'radar/index.html';
 }
 const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function results(){
@@ -50,14 +51,20 @@ function open(id=''){
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
 }
-window.buscoPortal=open;
-for(const el of [home,portal,partner])el.addEventListener('click',e=>{
+window.buscoPortal=function(id=''){
+ document.querySelector('.nav-shell')?.classList.remove('mobile-open');
+ if(location.protocol==='file:')return open(id);
+ const path=lang()==='es'?'':lang()+'/';
+ const article=typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)?id+'/':'';
+ location.assign('/'+path+'radar/'+article);
+};
+for(const el of [portal,partner])el.addEventListener('click',e=>{
  const b=e.target.closest('[data-r5]');if(!b)return;
  const {r5:k,v}=b.dataset;
  if(k==='portfolio')return window.openBuscoPortfolio();
  if(k==='close')return portal.close();
  if(k==='refresh')return load();
- if(k==='portal'||k==='read'){position=portal.open?portal.scrollTop:0;return open(v)}
+ if(k==='portal'||k==='read'){if(location.protocol!=='file:')return window.buscoPortal(v);position=portal.open?portal.scrollTop:0;return open(v)}
  if(k==='list'){open();portal.scrollTop=position;return}
  if(k==='more'){limit+=9;results();return}
  if(k==='filter'||k==='featured'){
@@ -87,10 +94,20 @@ async function load(){
  }catch{error=true}finally{busy=false;drawHome();if(portal.open){if(current){if(!rows.some(x=>x.id===current))current='';render()}else results()}}
 }
 new MutationObserver(()=>{drawHome();if(portal.open){if(current&&!rows.some(x=>x.id===current))current='';render()}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-load();
-if(location.hash==='#radar')window.addEventListener('load',()=>{window.buscoDismissIntro?.();open()},{once:true});
-if(location.protocol!=='file:'&&window.BUSCO_RADAR_ENABLED===true){
- setInterval(()=>{if(!document.hidden)load()},300000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+drawHome();
+function route(){
+ if(location.hash==='#comparador'){
+  window.buscoDismissIntro?.();
+  const target=q('#comparador');
+  if(target)requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'instant',block:'start'})));
+  return;
+ }
+ if(location.hash!=='#radar')return;
+ window.buscoDismissIntro?.();
+ if(location.protocol==='file:')return open();
+ const l=new URLSearchParams(location.search).get('lang')||lang();
+ location.replace('/'+(['ca','en'].includes(l)?l+'/':'')+'radar/');
 }
+window.addEventListener('hashchange',route);
+window.addEventListener('load',route,{once:true});
 })();
