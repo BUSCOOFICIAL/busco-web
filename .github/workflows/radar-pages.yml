@@ -54,5 +54,8 @@ jobs:
         if: steps.source.outputs.deploy == 'true'
         with:
           path: ${{ runner.temp }}/public
+      - name: Esperar a que Pages registre la subida
+        if: steps.source.outputs.deploy == 'true'
+        run: sleep 12
       - uses: actions/deploy-pages@v4
         if: steps.source.outputs.deploy == 'true'
