@@ -6,21 +6,33 @@ const lang=()=>document.documentElement.lang.split('-')[0];
 const T=(es,en,ca)=>({en,ca})[lang()]||es;
 const categories=()=>T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios y planes|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Nuevas herramientas|Automatización|Agentes IA|Software empresarial|Alternativas','News|Launches|Features|Updates|Pricing|Free tools|Guides|Comparisons|Trends|Business|Discontinued|New tools|Automation|AI agents|Business software|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus i plans|Gratuïtes|Guies|Comparatives|Tendències|Negoci|Retirades|Eines noves|Automatització|Agents IA|Programari empresarial|Alternatives').split('|');
 const label=c=>categories()[codes.indexOf(c)]||c;
-const home=q('#brief5'),portal=q('#portal5'),partner=q('#partner5');
+const home=q('#busco-radar-destacado'),portal=q('#portal5'),partner=q('#partner5');
 let rawRows=[],rows=[],error=false,filter='',term='',order='desc',featured=false,current='',busy=false,backTo,limit=9,position=0;
 const date=s=>s?new Date(s).toLocaleString(lang(),{dateStyle:'medium',timeStyle:'short'}):'';
 const href=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?esc(s):''}catch{return ''}};
 const tools=()=>window.BUSCO_CATALOG||[];
 const byId=id=>tools().find(t=>t.id===id);
 const button=(key,value,text,cl='soft')=>'<button type="button" class="'+cl+'" data-r5="'+key+'" data-v="'+esc(value)+'">'+esc(text)+'</button>';
-const more=()=>button('portal','',T('Explorar Radar IA','Explore AI Radar','Explora Radar IA')+' ↗','rcta');
 const go=()=>button('compare','',T('Ir al comparador','Open comparison','Ves al comparador'),'rcta');
 const empty=()=>'<div class="empty"><h3>'+ (error?T('No se pudo consultar Radar IA','Radar is unavailable','No s’ha pogut consultar Radar IA'):T('Aún no hay publicaciones verificadas','No verified posts yet','Encara no hi ha publicacions verificades'))+'</h3><p>'+T('Aquí encontrarás cambios de planes, lanzamientos y guías con sus fuentes originales.','Plan changes, launches and guides will appear here with original sources.','Aquí trobaràs canvis de plans, llançaments i guies amb les fonts originals.')+'</p>'+(error?button('refresh','',T('Reintentar','Retry','Torna-ho a provar')):'')+'</div>';
 function item(r){return '<article class="rbox item">'+(href(r.image)?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+href(r.image)+'">':'')+'<p class="over">'+(r.featured?'★ ':'')+esc(label(r.category))+'</p><h3>'+esc(r.title)+'</h3><p>'+esc(r.summary)+'</p><p><small>'+esc(date(r.published))+' · '+esc(r.lang.toUpperCase())+'</small></p>'+button('read',r.id,T('Leer análisis','Read more','Llegeix més')+' →')+'</article>'}
 function drawHome(){
  rows=rawRows.filter(x=>x.lang===lang()||x.translations?.[lang()]).map(x=>({...x,...x.translations?.[lang()]}));
  partner.innerHTML='<div class="partner rbox"><img src="assets/media/proyectate.png" alt="PROYÉCTATE by Clara Melero"><small class="over">'+T('Socio tecnológico de BUSCO','BUSCO technology partner','Soci tecnològic de BUSCO')+'</small><h3>'+T('PROYÉCTATE by Clara','PROYÉCTATE by Clara','PROYÉCTATE by Clara')+'</h3><p>'+T('PROYÉCTATE by Clara Melero es un Laboratorio de Crecimiento Comercial. Unimos estrategia comercial, diseño, desarrollo, IA y automatización para crear herramientas a medida de tu negocio.','PROYÉCTATE by Clara Melero is a Commercial Growth Lab. Together we blend sales strategy, design, development, AI and automation to build tools for your business.','PROYÉCTATE by Clara Melero és un Laboratori de Creixement Comercial. Unim estratègia comercial, disseny, desenvolupament, IA i automatització per crear eines a mida del teu negoci.')+'</p>'+button('portfolio','',T('Descubre cómo lo hacemos','Discover how we work','Descobreix com ho fem'))+'</div>';
- home.innerHTML='<div class="strip rbox"><div class="signal" aria-hidden="true"><i class="radar-beam"></i></div><div><p class="over">BUSCO &nbsp; / &nbsp; '+T('Vigilancia tecnológica','Technology watch','Vigilància tecnològica')+'</p><h2>'+(lang()==='en'?'<em>A<span class="radar-i">I</span></em> Radar':'Radar <em><span class="radar-i">I</span>A</em>')+'</h2></div>'+more()+'</div>';
+ const fields=home.querySelectorAll('.radar-destacado-eyebrow,h2,p,.radar-destacado-btn');
+ fields.forEach((el,i)=>{
+  if(!el.dataset.es)el.dataset.es=el.textContent;
+  el.textContent=T(el.dataset.es,[
+   'AI RADAR · TECHNOLOGY WATCH','AI and digital tool news on our radar.',
+   'AI Radar tracks launches, updates and changes in digital tools and artificial intelligence. We check the sources and explain what changes and why it matters. No noise or empty headlines.',
+   'EXPLORE AI RADAR →','GO TO THE COMPARISON TOOL ↓'
+  ][i],[
+   'RADAR IA · VIGILÀNCIA TECNOLÒGICA','Les novetats d’IA i eines digitals, sota el radar.',
+   'Radar IA segueix els llançaments, les actualitzacions i els canvis en eines digitals i intel·ligència artificial. Apleguem les novetats, contrastem les fonts i t’expliquem què canvia i per què et pot interessar. Sense soroll ni titulars buits.',
+   'EXPLORA RADAR IA →','VES AL COMPARADOR ↓'
+  ][i]);
+ });
+
 }
 const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function results(){
@@ -53,6 +65,7 @@ function open(id=''){
 window.buscoPortal=open;
 for(const el of [home,portal,partner])el.addEventListener('click',e=>{
  const b=e.target.closest('[data-r5]');if(!b)return;
+ if(b.closest('#busco-radar-destacado'))e.preventDefault();
  const {r5:k,v}=b.dataset;
  if(k==='portfolio')return window.openBuscoPortfolio();
  if(k==='close')return portal.close();
@@ -74,7 +87,7 @@ async function load(){
  if(busy)return;busy=true;
  try{
   const c=window.BUSCO_CONFIG;
-  if(location.protocol!=='file:'&&c?.supabaseUrl&&c?.publishableKey&&window.BUSCO_RADAR_ENABLED===true){
+  if(c?.supabaseUrl&&c?.publishableKey&&window.BUSCO_RADAR_ENABLED===true){
     let all=[];
     for(let page=0;page<20;page++){
       const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
