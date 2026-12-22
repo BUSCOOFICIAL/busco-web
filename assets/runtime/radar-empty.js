@@ -78,7 +78,10 @@
     card.append(el('small',card.dataset.topic+' · '+date(item.original)),el('h3',text.title),el('p',text.summary),el('small',item.source+' · '+t('Publicado','Published','Publicat')+' '+date(item.published)+' · '+t('Actualizado','Updated','Actualitzat')+' '+date(item.updated)),detail);
     next.set(item.id,card);
   }
+  let loading=false, last=0;
   async function load(){
+    if(loading)return;
+    loading=true;last=Date.now();
     const c=window.BUSCO_CONFIG;
     if(!rows.length)status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
     try{
@@ -92,7 +95,10 @@
       }
       rows.splice(0,rows.length,...next.values());
       refresh();
-    }catch{if(rows.length)return;status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}
+    }catch{if(rows.length)return;status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}finally{loading=false}
   }
   load();
+  const poll=()=>{if(!document.hidden && Date.now()-last>=285000)load()};
+  setInterval(poll,300000);
+  document.addEventListener('visibilitychange',poll);
 })();

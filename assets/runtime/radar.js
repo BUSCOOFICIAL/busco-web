@@ -62,7 +62,7 @@ function render(){
 }
 function track(type,action,id){window.BUSCO_TRACK?.(type,{surface:'radar',action:action+(current?'/'+current:''),tool_slug:id})}
 function open(id=''){
- if(!rawRows.length&&!busy)load();
+ if(!busy)load();
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
 }

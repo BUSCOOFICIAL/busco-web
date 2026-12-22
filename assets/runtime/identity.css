@@ -94,3 +94,32 @@ body:has(#pf5) .hero,body:has(#pf5) .esther-credential{overflow:clip}
   body .r5 .row>*{min-width:0;max-width:100%}
 }
 body .r5 #more[hidden]{display:none!important}
+html body #inicio #busco-radar-destacado .radar-destacado-inner{border-radius:8px!important;box-shadow:none!important;border-color:#384151!important}
+
+html body #inicio #busco-radar-destacado .radar-destacado-inner{background:radial-gradient(ellipse at 86% 20%,#301631 0%,transparent 48%),linear-gradient(108deg,#0d1925,#10111e 55%,#111829)!important;border-left:2px solid #bc578e!important}
+
+html body #inicio #busco-radar-destacado #radar-destacado-titulo{font-style:normal!important;letter-spacing:-.035em!important;line-height:1.07!important}
+html body #inicio #busco-radar-destacado .radar-destacado-eyebrow{color:#ed95c3!important}
+html body #inicio #busco-radar-destacado .radar-destacado-btn:not(.secondary){background:linear-gradient(108deg,#45def3 0%,#70e1f4 31%,#cabfee 48%,#ff86ce 65%,#ff51ac 100%)!important;color:#100d20!important} html body #inicio .hero .hero-copy .script-grad,html body #inicio #mundos .script-grad{background-image:linear-gradient(106deg,#ff66be,#f99bd2 34%,#f9e3f7 52%,#85e8ff 75%,#4fdff7)!important;background-clip:text!important;-webkit-text-fill-color:transparent!important} html body #inicio .hero .hero-copy .searchbar{border-color:#ad568e!important;box-shadow:-7px 0 16px #2fdfff19,8px 0 19px #ed409728!important}
+/* Radar editorial */
+body :is(#portal5,.radar) .rbox.item {
+ display:flex;flex-direction:column;min-width:0;
+ padding:clamp(20px,2.1vw,30px)!important;
+ background:linear-gradient(125deg,#0b141e,#0b0c14 58%,#160d19)!important;
+ border:1px solid #29303e!important;border-radius:16px!important;
+}
+body :is(#portal5,.radar) .rbox.item:hover{border-color:#76516c!important}
+body :is(#portal5,.radar) .cards{gap:clamp(16px,1.7vw,26px)}
+body :is(#portal5,.radar) .item h3{
+ font:650 clamp(20px,1.5vw,23px)/1.26 var(--face)!important;
+ letter-spacing:-.02em!important;margin:10px 0 12px;text-wrap:pretty
+}
+body :is(#portal5,.radar) .item h3 a{font:inherit!important;color:#f5f6fb!important}
+body :is(#portal5,.radar) .item p:not(.over){font:400 16px/1.6 var(--face);color:#bfcbda;margin:0 0 18px}
+body :is(#portal5,.radar) .item :is(.over,.topic){font:650 12px/1.5 var(--face)!important;letter-spacing:.085em!important;margin:0}
+body :is(#portal5,.radar) .item :is(.meta,small){font:400 13px/1.55 var(--face);color:#a7b5c5}
+body #portal5 .item p:has(small){margin-top:auto!important}
+body #portal5 .item [data-r5=read]{align-self:flex-start;font-weight:600!important;font-size:14px!important}
+body :is(#portal5,.radar) :is(.article,.story){max-width:740px;margin-inline:auto;line-height:1.75}
+body :is(#portal5,.radar) :is(.article,.story,.intro,.strip) h1{font:700 clamp(31px,3.55vw,52px)/1.12 var(--face)!important;letter-spacing:-.035em!important;text-wrap:balance}
+body #portal5 .topics button{font-weight:550!important;font-size:14px!important}
