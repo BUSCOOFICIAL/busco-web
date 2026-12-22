@@ -6,29 +6,27 @@ const lang=()=>document.documentElement.lang.split('-')[0];
 const T=(es,en,ca)=>({en,ca})[lang()]||es;
 const categories=()=>T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios y planes|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Nuevas herramientas|Automatización|Agentes IA|Software empresarial|Alternativas','News|Launches|Features|Updates|Pricing|Free tools|Guides|Comparisons|Trends|Business|Discontinued|New tools|Automation|AI agents|Business software|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus i plans|Gratuïtes|Guies|Comparatives|Tendències|Negoci|Retirades|Eines noves|Automatització|Agents IA|Programari empresarial|Alternatives').split('|');
 const label=c=>categories()[codes.indexOf(c)]||c;
-const portal=q('#portal5'),partner=q('#partner5');
+const home=q('#brief5'),portal=q('#portal5'),partner=q('#partner5');
 let rawRows=[],rows=[],error=false,filter='',term='',order='desc',featured=false,current='',busy=false,backTo,limit=9,position=0;
 const date=s=>s?new Date(s).toLocaleString(lang(),{dateStyle:'medium',timeStyle:'short'}):'';
 const href=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?esc(s):''}catch{return ''}};
 const tools=()=>window.BUSCO_CATALOG||[];
 const byId=id=>tools().find(t=>t.id===id);
 const button=(key,value,text,cl='soft')=>'<button type="button" class="'+cl+'" data-r5="'+key+'" data-v="'+esc(value)+'">'+esc(text)+'</button>';
-const more=()=>button('portal','',T('Abrir Radar IA','Open AI Radar','Obre Radar IA')+' ↗','rcta');
+const more=()=>button('portal','',T('Explorar Radar IA','Explore AI Radar','Explora Radar IA')+' ↗','rcta');
 const go=()=>button('compare','',T('Ir al comparador','Open comparison','Ves al comparador'),'rcta');
 const empty=()=>'<div class="empty"><h3>'+ (error?T('No se pudo consultar Radar IA','Radar is unavailable','No s’ha pogut consultar Radar IA'):T('Aún no hay publicaciones verificadas','No verified posts yet','Encara no hi ha publicacions verificades'))+'</h3><p>'+T('Aquí encontrarás cambios de planes, lanzamientos y guías con sus fuentes originales.','Plan changes, launches and guides will appear here with original sources.','Aquí trobaràs canvis de plans, llançaments i guies amb les fonts originals.')+'</p>'+(error?button('refresh','',T('Reintentar','Retry','Torna-ho a provar')):'')+'</div>';
 function item(r){return '<article class="rbox item">'+(href(r.image)?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+href(r.image)+'">':'')+'<p class="over">'+(r.featured?'★ ':'')+esc(label(r.category))+'</p><h3>'+esc(r.title)+'</h3><p>'+esc(r.summary)+'</p><p><small>'+esc(date(r.published))+' · '+esc(r.lang.toUpperCase())+'</small></p>'+button('read',r.id,T('Leer análisis','Read more','Llegeix més')+' →')+'</article>'}
 function drawHome(){
  rows=rawRows.filter(x=>x.lang===lang()||x.translations?.[lang()]).map(x=>({...x,...x.translations?.[lang()]}));
  partner.innerHTML='<div class="partner rbox"><img src="assets/media/proyectate.png" alt="PROYÉCTATE by Clara Melero"><small class="over">'+T('Socio tecnológico de BUSCO','BUSCO technology partner','Soci tecnològic de BUSCO')+'</small><h3>'+T('PROYÉCTATE by Clara','PROYÉCTATE by Clara','PROYÉCTATE by Clara')+'</h3><p>'+T('PROYÉCTATE by Clara Melero es un Laboratorio de Crecimiento Comercial. Unimos estrategia comercial, diseño, desarrollo, IA y automatización para crear herramientas a medida de tu negocio.','PROYÉCTATE by Clara Melero is a Commercial Growth Lab. Together we blend sales strategy, design, development, AI and automation to build tools for your business.','PROYÉCTATE by Clara Melero és un Laboratori de Creixement Comercial. Unim estratègia comercial, disseny, desenvolupament, IA i automatització per crear eines a mida del teu negoci.')+'</p>'+button('portfolio','',T('Descubre cómo lo hacemos','Discover how we work','Descobreix com ho fem'))+'</div>';
- const path=lang()==='es'?'':lang()+'/';
- const link=q('#topics6 a[href*="radar/"]');
- if(link)link.href=path+'radar/index.html';
+ home.innerHTML='<div class="strip rbox"><div class="signal" aria-hidden="true"><i class="radar-beam"></i></div><div><p class="over">BUSCO &nbsp; / &nbsp; '+T('Vigilancia tecnológica','Technology watch','Vigilància tecnològica')+'</p><h2>'+(lang()==='en'?'<em>A<span class="radar-i">I</span></em> Radar':'Radar <em><span class="radar-i">I</span>A</em>')+'</h2></div>'+more()+'</div>';
 }
 const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function results(){
  const list=rows.filter(r=>(!filter||r.category===filter)&&(!featured||r.featured)&&norm([r.title,r.summary,r.body,r.source,...r.tools.map(id=>byId(id)?.name)]).includes(norm(term)));
  if(order==='asc')list.reverse();
- q('#feed5').innerHTML=!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.slice(0,limit).map(item).join('')+'</div>'+(limit<list.length?button('more','',T('Mostrar más','Show more','Mostra’n més')):'');
+ q('#feed5').innerHTML=busy&&!rows.length?'':!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.slice(0,limit).map(item).join('')+'</div>'+(limit<list.length?button('more','',T('Mostrar más','Show more','Mostra’n més')):'');
 }
 function render(){
  const r=rows.find(x=>x.id===current);
@@ -48,23 +46,18 @@ function render(){
 }
 function track(type,action,id){window.BUSCO_TRACK?.(type,{surface:'radar',action:action+(current?'/'+current:''),tool_slug:id})}
 function open(id=''){
+ if(!rawRows.length&&!busy)load();
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
 }
-window.buscoPortal=function(id=''){
- document.querySelector('.nav-shell')?.classList.remove('mobile-open');
- if(location.protocol==='file:')return open(id);
- const path=lang()==='es'?'':lang()+'/';
- const article=typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)?id+'/':'';
- location.assign('/'+path+'radar/'+article);
-};
-for(const el of [portal,partner])el.addEventListener('click',e=>{
+window.buscoPortal=open;
+for(const el of [home,portal,partner])el.addEventListener('click',e=>{
  const b=e.target.closest('[data-r5]');if(!b)return;
  const {r5:k,v}=b.dataset;
  if(k==='portfolio')return window.openBuscoPortfolio();
  if(k==='close')return portal.close();
  if(k==='refresh')return load();
- if(k==='portal'||k==='read'){if(location.protocol!=='file:')return window.buscoPortal(v);position=portal.open?portal.scrollTop:0;return open(v)}
+ if(k==='portal'||k==='read'){position=portal.open?portal.scrollTop:0;return open(v)}
  if(k==='list'){open();portal.scrollTop=position;return}
  if(k==='more'){limit+=9;results();return}
  if(k==='filter'||k==='featured'){
@@ -88,7 +81,7 @@ async function load(){
       if(!res.ok)throw Error();const data=await res.json();if(!Array.isArray(data))throw Error();
       all.push(...data);if(data.length<50)break;
     }
-    rawRows=[...new Map(all.filter(x=>x.status==='published'&&x.verified&&Date.parse(x.published)<=Date.now()&&href(x.url)&&Array.isArray(x.tools)).map(x=>[x.id,x])).values()];
+    rawRows=[...new Map(all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&x.verified&&Date.parse(x.published)<=Date.now()&&href(x.url)&&Array.isArray(x.tools)).map(x=>[x.id,x])).values()];
   }
   error=false;
  }catch{error=true}finally{busy=false;drawHome();if(portal.open){if(current){if(!rows.some(x=>x.id===current))current='';render()}else results()}}
@@ -102,12 +95,12 @@ function route(){
   if(target)requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'instant',block:'start'})));
   return;
  }
- if(location.hash!=='#radar')return;
- window.buscoDismissIntro?.();
- if(location.protocol==='file:')return open();
- const l=new URLSearchParams(location.search).get('lang')||lang();
- location.replace('/'+(['ca','en'].includes(l)?l+'/':'')+'radar/');
+ if(location.hash==='#radar'&&!portal.open){window.buscoDismissIntro?.();open()}
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('load',route,{once:true});
+if(location.protocol!=='file:'&&window.BUSCO_RADAR_ENABLED===true){
+ setInterval(()=>{if(portal.open&&!document.hidden)load()},300000);
+ document.addEventListener('visibilitychange',()=>{if(portal.open&&!document.hidden)load()});
+}
 })();

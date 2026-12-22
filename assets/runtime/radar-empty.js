@@ -16,6 +16,8 @@
   const rows=Array.from(results.children);
   let page=0,limit=12;
   function refresh(){
+    if(!q('filters')){render();return}
+
     for(const id of ['topic','kind']){
       const select=q(id),v=select.value;
       select.length=1;
@@ -26,6 +28,12 @@
     render();
   }
   function render(){
+    if(!q('filters')){
+      results.replaceChildren(...rows.slice(0,limit));
+      more.hidden=rows.length<=limit;
+      status.textContent=rows.length?'':t('Todavía no hay noticias.','No news yet.','Encara no hi ha notícies.');
+      return;
+    }
     const terms=norm(q('query').value).trim().split(/\s+/);
     const matches=rows.filter(r=>['topic','kind'].every(k=>!q(k).value||q(k).value===r.dataset[k])&&terms.every(w=>norm(r.textContent).includes(w)));
     if(q('order').value==='old')matches.reverse();
@@ -37,7 +45,7 @@
     status.textContent=matches.length?t('Resultados','Results','Resultats')+' · '+matches.length:
       rows.length?t('Sin coincidencias','No matches','Sense coincidències'):t('Todavía no hay noticias verificadas.','No verified news yet.','Encara no hi ha notícies verificades.');
   }
-  q('filters').addEventListener('input',()=>{limit=12;render()});
+  q('filters')?.addEventListener('input',()=>{limit=12;render()});
   more.onclick=()=>{limit+=12;render()};
   if(rows.length){refresh();return}
   // Fallback for an index deployed before the first successful static build.
@@ -46,6 +54,7 @@
   const categories='news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(' ');
   const labels=t('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|');
   function add(item){
+    if(item.id==='49613e13-2e8c-4417-8ecd-5f1dae9c55d1')return;
     const text=item.translations?.[lang]||(item.lang===lang&&item);
     if(!text||text.lang!==lang||!text.body||!text.title||!text.summary||!text.uses||
        item.status!=='published'||!(Date.parse(item.verified)<=Date.now())||!(Date.parse(item.published)<=Date.now())||!item.url?.startsWith('https://'))return;

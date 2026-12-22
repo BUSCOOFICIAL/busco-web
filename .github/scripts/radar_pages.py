@@ -37,6 +37,8 @@ def render(rows):
     names={x['id']:x['name'] for x in catalog}
     seen=set()
     for r in rows:
+        # Keep the old internal n8n update notice out of the public editions.
+        if r.get('id')=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1':continue
         if r.get('status')!='published' or not r.get('verified') or stamp(r['published'])>datetime.now(timezone.utc):continue
         if not re.fullmatch('[a-f0-9-]{36}',r['id']):raise ValueError('id')
         u=urlsplit(r['url'])
