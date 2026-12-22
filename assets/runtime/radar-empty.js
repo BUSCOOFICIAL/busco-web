@@ -14,7 +14,8 @@
   const status=q('status'),stars=q('stars'),more=q('more');
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const rows=Array.from(results.children);
-  let page=0,limit=12;
+  const published=new Map(rows.map(row=>[row.querySelector('a[href]')?.pathname.split('/').at(-2),row]));
+  let limit=12;
   function refresh(){
     if(!q('filters')){render();return}
 
@@ -47,17 +48,23 @@
   }
   q('filters')?.addEventListener('input',()=>{limit=12;render()});
   more.onclick=()=>{limit+=12;render()};
-  if(rows.length){refresh();return}
+  if(rows.length)refresh();
   // Fallback for an index deployed before the first successful static build.
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
   const date=v=>new Date(v).toLocaleDateString(lang,{timeZone:'UTC'});
   const categories='news launch feature update price free guide analysis trend business end new automation agents enterprise alternatives'.split(' ');
   const labels=t('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Productos|Automatización|Agentes|Empresa|Alternativas','News|Launches|Features|Updates|Pricing|Free plans|Guides|Comparisons|Trends|Business|Discontinuations|Products|Automation|Agents|Enterprise|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus|Gratuït|Guies|Comparatives|Tendències|Negoci|Retirades|Productes|Automatització|Agents|Empresa|Alternatives').split('|');
-  function add(item){
+  function add(item,next){
     if(item.id==='49613e13-2e8c-4417-8ecd-5f1dae9c55d1')return;
     const text=item.translations?.[lang]||(item.lang===lang&&item);
     if(!text||text.lang!==lang||!text.body||!text.title||!text.summary||!text.uses||
        item.status!=='published'||!(Date.parse(item.verified)<=Date.now())||!(Date.parse(item.published)<=Date.now())||!item.url?.startsWith('https://'))return;
+    const existing=published.get(item.id);
+    if(existing && existing.querySelector('h3')?.textContent===text.title &&
+       existing.querySelector('p')?.textContent===text.summary){
+      next.set(item.id,existing);
+      return;
+    }
     const card=el('article','');card.className='rbox item';
     card.dataset.topic=labels[categories.indexOf(item.category)]||labels[0];
     card.dataset.kind=item.category==='guide'?labels[6]:item.category==='analysis'?labels[7]:labels[3];
@@ -69,19 +76,23 @@
       const a=el('a',id+' ↗');a.href='/'+t('herramientas','en/tools','ca/eines')+'/'+id+'/';a.dataset.action='profile';a.dataset.tool=id;detail.append(' ',a);
     }
     card.append(el('small',card.dataset.topic+' · '+date(item.original)),el('h3',text.title),el('p',text.summary),el('small',item.source+' · '+t('Publicado','Published','Publicat')+' '+date(item.published)+' · '+t('Actualizado','Updated','Actualitzat')+' '+date(item.updated)),detail);
-    rows.push(card);
+    next.set(item.id,card);
   }
   async function load(){
     const c=window.BUSCO_CONFIG;
-    status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
+    if(!rows.length)status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
     try{
-      while(page<200){
+      const next=new Map();
+      for(let page=0;page<200;page++){
         const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
         if(!res.ok)throw Error();
-        const data=await res.json();data.forEach(add);page++;refresh();
+        const data=await res.json();if(!Array.isArray(data))throw Error();
+        data.forEach(item=>add(item,next));
         if(data.length<50)break;
       }
-    }catch{status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}
+      rows.splice(0,rows.length,...next.values());
+      refresh();
+    }catch{if(rows.length)return;status.textContent=t('No se pudo consultar Radar.','Radar is unavailable.','No s’ha pogut consultar el Radar.');const retry=el('button',t('Reintentar','Retry','Torna-ho a provar'));retry.className='soft';retry.onclick=load;status.append(' ',retry)}
   }
   load();
 })();

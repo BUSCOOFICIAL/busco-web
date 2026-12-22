@@ -12,11 +12,18 @@ tools=['herramientas/','en/tools/','ca/eines/']
 comp=['comparadores/','en/comparisons/','ca/comparadors/']
 E=lambda x:html.escape(str(x or ''),quote=True)
 def get():
-    ep=os.environ['BUSCO_URL'].rstrip('/')
+    ep=os.getenv('BUSCO_URL')
+    key=os.getenv('BUSCO_PUBLIC_KEY')
+    if not ep and not key:
+        config=Path('config.js').read_text(encoding='utf8')
+        ep=re.search(r'supabaseUrl:\s*"([^"]+)"',config)[1]
+        key=re.search(r'publishableKey:\s*"(sb_publishable_[a-zA-Z0-9_-]+)"',config)[1]
+    if not ep or not key:raise ValueError('Incomplete public configuration')
+    ep=ep.rstrip('/')
     if not re.fullmatch(r'https://[a-z0-9-]+\.supabase\.co',ep):raise ValueError('URL')
     rows=[]
     for page in range(200):
-        req=Request(ep+'/rest/v1/rpc/radar_feed',json.dumps({'page_no':page}).encode(),{'apikey':os.environ['BUSCO_PUBLIC_KEY'],'Content-Type':'application/json'})
+        req=Request(ep+'/rest/v1/rpc/radar_feed',json.dumps({'page_no':page}).encode(),{'apikey':key,'Content-Type':'application/json'})
         with urlopen(req,timeout=18) as res:batch=json.load(res)
         assert isinstance(batch,list)
         rows+=batch
@@ -39,7 +46,7 @@ def render(rows):
     for r in rows:
         # Keep the old internal n8n update notice out of the public editions.
         if r.get('id')=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1':continue
-        if r.get('status')!='published' or not r.get('verified') or stamp(r['published'])>datetime.now(timezone.utc):continue
+        if r.get('status')!='published' or not r.get('verified') or stamp(r['verified'])>datetime.now(timezone.utc) or stamp(r['published'])>datetime.now(timezone.utc):continue
         if not re.fullmatch('[a-f0-9-]{36}',r['id']):raise ValueError('id')
         u=urlsplit(r['url'])
         if u.scheme!='https' or not u.hostname or u.username or u.password:raise ValueError('url')
@@ -79,6 +86,20 @@ def render(rows):
 <a class="section-link" href="/{routes[i]}">{label}</a><a class="rcta" data-action="compare" href="{home}#comparador">{T('Comparador','Compare tools','Comparador')} ↗</a>
 <div class="languages">{alternates}</div></nav><main id="main">{body}</main>
 <footer class="actions"><a href="/{comp[i]}">{T('Comparativas','Comparisons','Comparatives')}</a><a href="/{['metodologia','en/methodology','ca/metodologia'][i]}/">{T('Metodología','Methodology','Metodologia')}</a><a href="{home}">← BUSCO</a></footer></div></body></html>"""
+        if not slug and l=='es':
+            # Keep the approved Spanish layout. Only metadata and published cards change.
+            template=rel.read_text(encoding='utf8')
+            metadata=markup.split('<link rel="icon"',1)[0]
+            markup=metadata+'<meta property="og:locale" content="es_ES">'+template[template.index('<link rel="stylesheet"'):]
+            def replace_one(pattern,value):
+                nonlocal markup
+                markup,count=re.subn(pattern,lambda _:value,markup,flags=re.S)
+                if count!=1:raise ValueError('Unexpected Spanish Radar template')
+            replace_one(r'<script type="application/ld\+json">.*?</script>',f'<script type="application/ld+json">{data}</script>')
+            replace_one(r'<div id="results">(?:<!--entries-->.*?<!--/entries-->)?</div>',
+                        '<div id="results">'+('<!--entries-->'+''.join(cards)+'<!--/entries-->' if cards else '')+'</div>')
+            replace_one(r'<p id="status" role="status">.*?</p>', '<p id="status" role="status">'+
+                        ('' if cards else 'Todavía no hay publicaciones verificadas.')+'</p>')
         rel.write_text(markup,encoding='utf8')
         entries.append('<url><loc>'+url+'</loc>'+('<lastmod>'+escape(last)+'</lastmod>' if last else '')+links.replace('<link ','<xhtml:link ').replace('>','/>')+'</url>')
     org={'@type':'Organization','name':'BUSCO','url':BASE}

@@ -40,6 +40,10 @@ function results(){
  if(order==='asc')list.reverse();
  q('#feed5').innerHTML=busy&&!rows.length?'':!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.slice(0,limit).map(item).join('')+'</div>'+(limit<list.length?button('more','',T('Mostrar más','Show more','Mostra’n més')):'');
 }
+function permalink(id){
+ const prefix=lang()==='es'?'':lang()+'/';
+ return indexed.has(id)?'/'+prefix+'radar/'+id+'/':'/?lang='+lang()+'#radar/'+id;
+}
 function render(){
  const r=rows.find(x=>x.id===current);
  portal.innerHTML='<div class="inner"><div class="row spread rbar">'+button('close','','← BUSCO')+'<b>'+T('RADAR IA','AI RADAR','RADAR IA')+'</b>'+(r?button('list','',T('Novedades','Updates','Novetats')):go())+'</div><div id="body5"></div></div>';
@@ -47,7 +51,7 @@ function render(){
  if(r){
   const pair=(k,v)=>v?'<h3>'+k+'</h3><p>'+esc(v)+'</p>':'';
   const similar=rows.filter(o=>o!==r&&(o.category===r.category||o.tools.some(t=>r.tools.includes(t)))).slice(0,3);
-  host.innerHTML='<article class="article"><p class="over">'+esc(label(r.category))+' · '+esc(r.lang.toUpperCase())+'</p><h1>'+esc(r.title)+'</h1><p>'+esc(r.summary)+'</p><p><small>'+T('Original','Original','Original')+' · '+esc(date(r.original))+'<br>'+T('Verificado','Verified','Verificat')+' · '+esc(date(r.verified))+'</small></p>'+(href(r.image)?'<img alt="" referrerpolicy="no-referrer" src="'+href(r.image)+'">':'')+'<p>'+esc(r.body)+'</p>'+pair(T('Aplicaciones','Applications','Aplicacions'),r.uses)+pair(T('Precios y condiciones','Pricing and terms','Preus i condicions'),r.price)+pair(T('Alternativas','Alternatives','Alternatives'),r.alternatives)+'<p><a rel="noopener noreferrer" target="_blank" href="'+href(r.url)+'">'+esc(r.source)+' ↗</a></p><div class="row">'+r.tools.filter(byId).map(id=>button('tool',id,byId(id).name+' →')).join('')+go()+'</div></article>'+((r.lang===lang()||r.translations?.[lang()])&&location.protocol!=='file:'?'<p><a href="/'+(lang()==='es'?'':lang()+'/')+'radar/'+esc(r.id)+'/">'+T('Enlace permanente','Permalink','Enllaç permanent')+'</a></p>':'')+(similar.length?'<h2>'+T('Relacionado','Related','Relacionat')+'</h2><div class="cards">'+similar.map(item).join('')+'</div>':'');
+  host.innerHTML='<article class="article"><p class="over">'+esc(label(r.category))+' · '+esc(r.lang.toUpperCase())+'</p><h1>'+esc(r.title)+'</h1><p>'+esc(r.summary)+'</p><p><small>'+T('Original','Original','Original')+' · '+esc(date(r.original))+'<br>'+T('Verificado','Verified','Verificat')+' · '+esc(date(r.verified))+'</small></p>'+(href(r.image)?'<img alt="" referrerpolicy="no-referrer" src="'+href(r.image)+'">':'')+'<p>'+esc(r.body)+'</p>'+pair(T('Aplicaciones','Applications','Aplicacions'),r.uses)+pair(T('Precios y condiciones','Pricing and terms','Preus i condicions'),r.price)+pair(T('Alternativas','Alternatives','Alternatives'),r.alternatives)+'<p><a rel="noopener noreferrer" target="_blank" href="'+href(r.url)+'">'+esc(r.source)+' ↗</a></p><div class="row">'+r.tools.filter(byId).map(id=>button('tool',id,byId(id).name+' →')).join('')+go()+'</div></article>'+((r.lang===lang()||r.translations?.[lang()])&&location.protocol!=='file:'?'<p><a href="'+esc(permalink(r.id))+'">'+T('Enlace permanente','Permalink','Enllaç permanent')+'</a></p>':'')+(similar.length?'<h2>'+T('Relacionado','Related','Relacionat')+'</h2><div class="cards">'+similar.map(item).join('')+'</div>':'');
  }else{
  host.innerHTML='<div class="strip"><div class="signal"><i class="radar-beam"></i></div><div><p class="over">BUSCO / '+T('Inteligencia de mercado','Market intelligence','Intel·ligència de mercat')+'</p><h1>'+(lang()==='en'?'<em>A<span class="radar-i">I</span></em> Radar':'Radar <em><span class="radar-i">I</span>A</em>')+'</h1><p>'+T('Qué cambia, a quién afecta y cómo aprovecharlo.','What changed, who it affects and how to use it.','Què canvia, a qui afecta i com aprofitar-ho.')+'</p></div></div><div class="row"><input type="search" id="find5" aria-label="Radar IA" placeholder="'+T('Buscar por herramienta, tema o fuente','Search by tool, topic or source','Cerca per eina, tema o font')+'" value="'+esc(term)+'"><select id="sort5" aria-label="'+T('Orden','Sort','Ordre')+'"><option value="desc">'+T('Más recientes','Newest first','Més recents')+'</option><option value="asc">'+T('Más antiguas','Oldest first','Més antigues')+'</option></select>'+button('featured','','★ '+T('Destacadas','Featured','Destacades'))+'</div><div class="topics">'+['',...codes].map(k=>button('filter',k,k?label(k):T('Todo','All','Tot'))).join('')+'</div><div id="feed5" aria-live="polite"></div>';
  q('#sort5').value=order;q('#sort5').onchange=e=>{order=e.target.value;results()};
@@ -83,18 +87,27 @@ for(const el of [home,portal,partner])el.addEventListener('click',e=>{
  else {q('#comparador').scrollIntoView({behavior:'instant'});q('#bcSearch').focus({preventScroll:true})}
 });
 portal.onclose=()=>{if(!q('.bc-modal.open')&&document.activeElement===document.body)backTo?.focus({preventScroll:true})};
+let indexed=new Set();
 async function load(){
  if(busy)return;busy=true;
  try{
   const c=window.BUSCO_CONFIG;
   if(c?.supabaseUrl&&c?.publishableKey&&window.BUSCO_RADAR_ENABLED===true){
+    if(location.protocol!=='file:'){
+      fetch('/radar/status.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)})
+        .then(res=>res.ok?res.json():null).then(info=>{
+          indexed=new Set(info?.ids||[]);
+          const link=q('#portal5 a[href*="#radar/"]');
+          if(link&&current)link.href=permalink(current);
+        }).catch(()=>{});
+    }
     let all=[];
     for(let page=0;page<20;page++){
       const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
       if(!res.ok)throw Error();const data=await res.json();if(!Array.isArray(data))throw Error();
       all.push(...data);if(data.length<50)break;
     }
-    rawRows=[...new Map(all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&x.verified&&Date.parse(x.published)<=Date.now()&&href(x.url)&&Array.isArray(x.tools)).map(x=>[x.id,x])).values()];
+    rawRows=[...new Map(all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&Date.parse(x.verified)<=Date.now()&&Date.parse(x.published)<=Date.now()&&href(x.url)&&Array.isArray(x.tools)).map(x=>[x.id,x])).values()];
   }
   error=false;
  }catch{error=true}finally{busy=false;drawHome();if(portal.open){if(current){if(!rows.some(x=>x.id===current))current='';render()}else results()}}
@@ -108,6 +121,8 @@ function route(){
   if(target)requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'instant',block:'start'})));
   return;
  }
+ const story=location.hash.match(/^#radar[/]([a-f0-9-]{36})$/);
+ if(story){window.buscoDismissIntro?.();open(story[1]);return}
  if(location.hash==='#radar'&&!portal.open){window.buscoDismissIntro?.();open()}
 }
 window.addEventListener('hashchange',route);

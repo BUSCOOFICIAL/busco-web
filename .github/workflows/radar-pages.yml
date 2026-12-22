@@ -15,15 +15,8 @@ concurrency:
   group: busco-pages
   cancel-in-progress: false
 jobs:
-  disabled:
-    if: vars.BUSCO_PAGES_ACTIVE != 'yes'
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          echo "::error::Falta activar BUSCO_PAGES_ACTIVE=yes en Actions."
-          exit 1
   pages:
-    if: vars.BUSCO_PAGES_ACTIVE == 'yes'
+    if: github.ref == 'refs/heads/main' && (vars.BUSCO_PAGES_ACTIVE == '' || vars.BUSCO_PAGES_ACTIVE == 'yes')
     environment: github-pages
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -31,7 +24,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Comprobar la fuente de GitHub Pages
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          case "$mode" in
+            workflow) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            legacy) echo "::warning::Solo validación. Para publicar las noticias indexables, selecciona GitHub Actions en Settings > Pages." ;;
+            *) echo "::error::Fuente de Pages desconocida"; exit 1 ;;
+          esac
       - uses: actions/configure-pages@v5
+        if: steps.source.outputs.deploy == 'true'
       - run: python3 .github/scripts/radar_pages.py
         env:
           BUSCO_URL: ${{ vars.BUSCO_URL }}
@@ -46,6 +51,8 @@ jobs:
           test -s radar/status.json
           rsync -a --exclude='.git*' --exclude='*.zip' --exclude='*.py*' --exclude='*.env*' ./ "$RUNNER_TEMP/public/"
       - uses: actions/upload-pages-artifact@v4
+        if: steps.source.outputs.deploy == 'true'
         with:
           path: ${{ runner.temp }}/public
       - uses: actions/deploy-pages@v4
+        if: steps.source.outputs.deploy == 'true'
