@@ -255,4 +255,4 @@ if(window.parent===window){document.querySelector('.explore').onclick=e=>{e.prev
  const target=document.querySelector('.explore');
  target.onclick=e=>{e.preventDefault();send('ai')};
 }
-</script></body></html>
+</script><script>if(parent!==window&&new URLSearchParams(location.search).get('intro')==='1'){const player=document.createElement('script');player.src='assets/runtime/scene.js';document.head.append(player)}</script></body></html>

@@ -27,9 +27,12 @@
     q('filters').hidden=!rows.length;
     render();
   }
+  const archive=window.buscoArchive();
+  const full=()=>Boolean(q('query')?.value||q('topic')?.value||q('kind')?.value||q('order')?.value==='old');
+  function watch(){archive.watch(results.lastElementChild||status,()=>load(true),full())}
   function render(){
     if(!q('filters')){
-      results.replaceChildren(...rows);
+      results.replaceChildren(...rows);watch();
       status.textContent=rows.length?'':t('Todavía no hay noticias.','No news yet.','Encara no hi ha notícies.');
       return;
     }
@@ -39,7 +42,7 @@
     const top=matches.filter(r=>r.dataset.star==='1').slice(0,3);
     const rest=matches.filter(r=>!top.includes(r));
     stars.replaceChildren(...top);stars.parentElement.hidden=!top.length;
-    results.replaceChildren(...rest);q('recent').hidden=!rest.length;
+    results.replaceChildren(...rest);q('recent').hidden=!rest.length;watch();
     status.textContent=matches.length?t('Resultados','Results','Resultats')+' · '+matches.length:
       rows.length?t('Sin coincidencias','No matches','Sense coincidències'):t('Todavía no hay noticias verificadas.','No verified news yet.','Encara no hi ha notícies verificades.');
   }
@@ -56,7 +59,7 @@
     if(!text||text.lang!==lang||!text.body||!text.title||!text.summary||!text.uses||
        item.status!=='published'||!(Date.parse(item.verified)<=now)||!(Date.parse(item.published)<=now)||!item.url?.startsWith('https://'))return;
     const existing=published.get(item.id);
-    if(existing && existing.querySelector('h3')?.textContent===text.title &&
+    if(existing && existing.dataset.updated===item.updated && existing.querySelector('h3')?.textContent===text.title &&
        existing.querySelector('p')?.textContent===text.summary){
       next.set(item.id,existing);
       return;
@@ -75,22 +78,14 @@
     next.set(item.id,card);
   }
   let loading=false, last=0;
-  async function load(){
+  async function load(append=false){
     if(loading)return;
     loading=true;last=Date.now();
     const c=window.BUSCO_CONFIG;
     if(!rows.length)status.textContent=t('Consultando Radar…','Loading Radar…','Consultant el Radar…');
     try{
-      const next=new Map(), incoming=[];
-      let now=Date.now();
-      for(let page=0;page<200;page++){
-        const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
-        if(!res.ok)throw Error();
-        const data=await res.json();if(!Array.isArray(data))throw Error();
-        now=Date.parse(res.headers.get('date'))||Date.now();
-        incoming.push(...data);
-        if(data.length<50)break;
-      }
+      const next=new Map();
+      const {items:incoming,now}=await archive.read(c,append===true,full());
       incoming.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||Date.parse(b.original)-Date.parse(a.original));
       incoming.forEach(item=>add(item,next,now));
       rows.splice(0,rows.length,...next.values());

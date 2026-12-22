@@ -35,10 +35,13 @@ function drawHome(){
 
 }
 const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const archive=window.buscoArchive();
+const full=()=>Boolean(term||filter||featured||order==='asc');
 function results(){
  const list=rows.filter(r=>(!filter||r.category===filter)&&(!featured||r.featured)&&norm([r.title,r.summary,r.body,r.source,...r.tools.map(id=>byId(id)?.name)]).includes(norm(term)));
  if(order==='asc')list.reverse();
  q('#feed5').innerHTML=busy&&!rows.length?'':!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.map(item).join('')+'</div>';
+ if(!busy&&portal.open&&!current&&!error)archive.watch(q('#feed5 .item:last-child')||q('#feed5'),()=>{if(portal.open&&!current)load(true)},full());
 }
 function permalink(id){
  const prefix=lang()==='es'?'':lang()+'/';
@@ -63,7 +66,7 @@ function render(){
 function track(type,action,id){window.BUSCO_TRACK?.(type,{surface:'radar',action:action+(current?'/'+current:''),tool_slug:id})}
 function open(id=''){
  if(!portal.open&&!id){term='';filter='';featured=false;order='desc';position=0}
- if(!busy)load();
+ current=id;if(!busy)load();
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
 }
@@ -92,12 +95,12 @@ function applyFeed(all,now){
  const visible=all.filter(x=>x.id!=='49613e13-2e8c-4417-8ecd-5f1dae9c55d1'&&x.status==='published'&&Date.parse(x.verified)<=now&&Date.parse(x.published)<=now&&href(x.url)&&Array.isArray(x.tools));
  rawRows=[...new Map(visible.map(x=>[x.id,x])).values()].sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||Date.parse(b.original)-Date.parse(a.original));
 }
-async function load(){
+async function load(append=false){
  if(busy)return;busy=true;
  try{
   const c=window.BUSCO_CONFIG;
   if(c?.supabaseUrl&&c?.publishableKey&&window.BUSCO_RADAR_ENABLED===true){
-    if(location.protocol!=='file:'){
+    if(!append&&location.protocol!=='file:'){
       fetch('/radar/status.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)})
         .then(res=>res.ok?res.json():null).then(info=>{
           indexed=new Set(info?.ids||[]);
@@ -105,13 +108,8 @@ async function load(){
           if(link&&current)link.href=permalink(current);
         }).catch(()=>{});
     }
-    let all=[],now=Date.now();
-    for(let page=0;page<20;page++){
-      const res=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/radar_feed',{method:'POST',headers:{apikey:c.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({page_no:page}),signal:AbortSignal.timeout(10000)});
-      if(!res.ok)throw Error();const data=await res.json();if(!Array.isArray(data))throw Error();
-      now=Date.parse(res.headers.get('date'))||Date.now();all.push(...data);if(data.length<50)break;
-    }
-    applyFeed(all,now);
+    const {items,now}=await archive.read(c,append,full()||Boolean(current&&!rawRows.some(r=>r.id===current)));
+    applyFeed(items,now);
   }
   error=false;
  }catch{

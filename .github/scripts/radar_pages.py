@@ -22,13 +22,17 @@ def get():
     ep=ep.rstrip('/')
     if not re.fullmatch(r'https://[a-z0-9-]+\.supabase\.co',ep):raise ValueError('URL')
     rows=[]
-    for page in range(200):
-        req=Request(ep+'/rest/v1/rpc/radar_feed',json.dumps({'page_no':page}).encode(),{'apikey':key,'Content-Type':'application/json'})
+    cursor={}; fetched=set()
+    while True:
+        req=Request(ep+'/rest/v1/rpc/radar_archive',json.dumps(cursor).encode(),{'apikey':key,'Content-Type':'application/json'})
         with urlopen(req,timeout=18) as res:batch=json.load(res)
         assert isinstance(batch,list)
-        rows+=batch
+        for item in batch:
+            if item['id'] not in fetched:rows.append(item);fetched.add(item['id'])
         if len(batch)<50:return rows
-    raise ValueError('page limit')
+        previous=cursor
+        cursor={'before_at':batch[-1]['published'],'before_id':batch[-1]['id']}
+        if cursor==previous:raise ValueError('Repeated cursor')
 def urls_for(slug,available):
     return {langs[i]:BASE+routes[i]+slug for i in range(3) if langs[i] in available}
 from urllib.parse import quote
@@ -80,7 +84,7 @@ def render(rows):
 <title>{E(title)} | BUSCO</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}">{links}
 <meta property="og:type" content="{social}"><meta property="og:title" content="{E(title)} | BUSCO"><meta property="og:url" content="{url}"><meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{E(schema.get('image',BASE+'assets/busco-social.png'))}">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/assets/runtime/identity.css"><link rel="stylesheet" href="/assets/runtime/radar.css">
-<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js?v=feedall3"></script></head>
+<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/archive.js?v=arc1"></script><script defer src="/assets/runtime/radar-empty.js?v=arc1"></script></head>
 <body><!--BUSCO-RADAR-6--><div class="radar r5"><a href="#main" class="skip">{T('Saltar al contenido','Skip to content','Ves al contingut')}</a>
 <nav class="mast" aria-label="BUSCO"><a class="brand" href="{home}"><img width="142" height="46" alt="BUSCO" src="/assets/media/6054e7be17a982400b79.webp"></a>
 <a class="section-link" href="/{routes[i]}">{label}</a><a class="rcta" data-action="compare" href="{home}#comparador">{T('Comparador','Compare tools','Comparador')} ↗</a>
@@ -97,7 +101,7 @@ def render(rows):
                 if count!=1:raise ValueError('Unexpected Spanish Radar template')
             replace_one(r'<script type="application/ld\+json">.*?</script>',f'<script type="application/ld+json">{data}</script>')
             replace_one(r'<div id="results">(?:<!--entries-->.*?<!--/entries-->)?</div>',
-                        '<div id="results">'+('<!--entries-->'+''.join(cards)+'<!--/entries-->' if cards else '')+'</div>')
+                        '<div id="results">'+('<!--entries-->'+''.join(cards[:50])+'<!--/entries-->' if cards else '')+'</div>')
             replace_one(r'<p id="status" role="status">.*?</p>', '<p id="status" role="status">'+
                         ('' if cards else 'Todavía no hay publicaciones verificadas.')+'</p>')
         rel.write_text(markup,encoding='utf8')
@@ -122,7 +126,7 @@ def render(rows):
             if stamp(r['updated'])>stamp(r['published']):meta+=' · '+T('Actualizado','Updated','Actualitzat')+' '+date('updated')
             tag='<span class="topic">'+topic+' · '+kind+'</span>'
             featured=bool(r.get('featured'))
-            cards.append(f"""<article class="rbox item" data-topic="{topic}" data-kind="{kind}" data-star="{int(featured)}">{tag}<h3><a href="/{routes[i]}{slug}">{E(r['title'])}</a></h3><p>{E(r['summary'])}</p><div class="meta">{meta}</div></article>""")
+            cards.append(f"""<article class="rbox item" data-updated="{r['updated']}" data-topic="{topic}" data-kind="{kind}" data-star="{int(featured)}">{tag}<h3><a href="/{routes[i]}{slug}">{E(r['title'])}</a></h3><p>{E(r['summary'])}</p><div class="meta">{meta}</div></article>""")
             body=f"""<article class="story">{tag}<h1>{E(r['title'])}</h1><p class="lead">{E(r['summary'])}</p><div class="meta">{meta}</div><p class="byline">{T('Redacción BUSCO','BUSCO editorial team','Redacció BUSCO')} · {T('Verificado','Verified','Verificat')} {date('verified')}</p>"""
             if re.match('^https://[a-zA-Z0-9.-]+/',r.get('image') or ''):body+='<img referrerpolicy="no-referrer" alt="" src="'+E(r['image'])+'">'
             for k,hd in [('body',T('Qué cambia y a quién afecta','What changes and who is affected','Què canvia i a qui afecta')),('uses',T('Cómo aprovecharlo','How to use it','Com aprofitar-ho')),('price',T('Precio y condiciones','Pricing and terms','Preu i condicions')),('alternatives',T('Alternativas','Alternatives','Alternatives'))]:
@@ -148,9 +152,9 @@ def render(rows):
 <label>{T('Tipo de novedad','Update type','Tipus de novetat')}<select id="kind"><option value="">{all_label}</option></select></label>
 <label>{T('Orden','Sort','Ordre')}<select id="order"><option value="new">{T('Recientes','Newest','Recents')}</option><option value="old">{T('Anteriores','Oldest','Antigues')}</option></select></label></div>
 <p role="status" id="status"></p><section class="featured" hidden><h2>{T('Destacadas','Highlights','Destacades')}</h2><div class="cards" id="stars"></div></section>
-<section id="recent"><h2>{T('Noticias recientes','Recent news','Notícies recents')}</h2><div class="cards" id="results">{''.join(cards)}</div></section>
+<section id="recent"><h2>{T('Noticias recientes','Recent news','Notícies recents')}</h2><div class="cards" id="results">{''.join(cards[:50])}</div></section>
 <button class="soft" id="more" hidden>{T('Mostrar más','Load more','Mostra’n més')}</button>"""
-        page('',heading,intro,body,langs,{'@type':'CollectionPage','name':heading,'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':pos,'url':BASE+routes[i]+r['id']+'/','name':r['title']} for pos,(r,_) in enumerate(bylang[l],1)]}})
+        page('',heading,intro,body,langs,{'@type':'CollectionPage','name':heading,'mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':pos,'url':BASE+routes[i]+r['id']+'/','name':r['title']} for pos,(r,_) in enumerate(bylang[l][:50],1)]}})
         hp=Path(['index.html','en/index.html','ca/index.html'][i])
         old=hp.read_text(encoding='utf8')
         new=re.sub('<!--radar-feed-->.*?<!--/radar-feed-->','',old,flags=re.S)
@@ -161,7 +165,7 @@ def render(rows):
     Path('radar-sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(entries)+'</urlset>',encoding='utf8')
     # Same public entries as the rendered pages, in BUSCO publication order.
     snapshot=sorted((r for r in rows if r.get('id') in seen),key=lambda r:(stamp(r['published']),stamp(r['original'])),reverse=True)
-    Path('radar/latest.json').write_text(json.dumps(snapshot[:100],ensure_ascii=False),encoding='utf8')
+    Path('radar/latest.json').write_text(json.dumps(snapshot,ensure_ascii=False),encoding='utf8')
     Path('radar/status.json').write_text(json.dumps({'built':datetime.now(timezone.utc).isoformat(),'ids':sorted(seen)}),encoding='utf8')
 if __name__=='__main__':
     for attempt in range(3):
