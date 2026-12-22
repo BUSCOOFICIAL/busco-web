@@ -11,11 +11,10 @@
   const results=q('results');
   track('guide_open',results?'portal':'read');
   if(!results)return;
-  const status=q('status'),stars=q('stars'),more=q('more');
+  const status=q('status'),stars=q('stars');
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const rows=Array.from(results.children);
   const published=new Map(rows.map(row=>[row.querySelector('a[href]')?.pathname.split('/').at(-2),row]));
-  let limit=12;
   function refresh(){
     if(!q('filters')){render();return}
 
@@ -30,8 +29,7 @@
   }
   function render(){
     if(!q('filters')){
-      results.replaceChildren(...rows.slice(0,limit));
-      more.hidden=rows.length<=limit;
+      results.replaceChildren(...rows);
       status.textContent=rows.length?'':t('Todavía no hay noticias.','No news yet.','Encara no hi ha notícies.');
       return;
     }
@@ -41,13 +39,11 @@
     const top=matches.filter(r=>r.dataset.star==='1').slice(0,3);
     const rest=matches.filter(r=>!top.includes(r));
     stars.replaceChildren(...top);stars.parentElement.hidden=!top.length;
-    results.replaceChildren(...rest.slice(0,limit));q('recent').hidden=!rest.length;
-    more.hidden=rest.length<=limit;
+    results.replaceChildren(...rest);q('recent').hidden=!rest.length;
     status.textContent=matches.length?t('Resultados','Results','Resultats')+' · '+matches.length:
       rows.length?t('Sin coincidencias','No matches','Sense coincidències'):t('Todavía no hay noticias verificadas.','No verified news yet.','Encara no hi ha notícies verificades.');
   }
-  q('filters')?.addEventListener('input',()=>{limit=12;render()});
-  more.onclick=()=>{limit+=12;render()};
+  q('filters')?.addEventListener('input',render);
   if(rows.length)refresh();
   // Fallback for an index deployed before the first successful static build.
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};

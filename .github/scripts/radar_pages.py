@@ -80,7 +80,7 @@ def render(rows):
 <title>{E(title)} | BUSCO</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{url}">{links}
 <meta property="og:type" content="{social}"><meta property="og:title" content="{E(title)} | BUSCO"><meta property="og:url" content="{url}"><meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{E(schema.get('image',BASE+'assets/busco-social.png'))}">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/assets/runtime/identity.css"><link rel="stylesheet" href="/assets/runtime/radar.css">
-<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js?v=live2"></script></head>
+<script type="application/ld+json">{data}</script><script defer src="/config.js"></script><script defer src="/busco-tracker.js"></script><script defer src="/assets/runtime/radar-empty.js?v=feedall3"></script></head>
 <body><!--BUSCO-RADAR-6--><div class="radar r5"><a href="#main" class="skip">{T('Saltar al contenido','Skip to content','Ves al contingut')}</a>
 <nav class="mast" aria-label="BUSCO"><a class="brand" href="{home}"><img width="142" height="46" alt="BUSCO" src="/assets/media/6054e7be17a982400b79.webp"></a>
 <a class="section-link" href="/{routes[i]}">{label}</a><a class="rcta" data-action="compare" href="{home}#comparador">{T('Comparador','Compare tools','Comparador')} ↗</a>

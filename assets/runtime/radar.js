@@ -7,7 +7,7 @@ const T=(es,en,ca)=>({en,ca})[lang()]||es;
 const categories=()=>T('Noticias|Lanzamientos|Funciones|Actualizaciones|Precios y planes|Gratis|Guías|Comparativas|Tendencias|Negocio|Retiradas|Nuevas herramientas|Automatización|Agentes IA|Software empresarial|Alternativas','News|Launches|Features|Updates|Pricing|Free tools|Guides|Comparisons|Trends|Business|Discontinued|New tools|Automation|AI agents|Business software|Alternatives','Notícies|Llançaments|Funcions|Actualitzacions|Preus i plans|Gratuïtes|Guies|Comparatives|Tendències|Negoci|Retirades|Eines noves|Automatització|Agents IA|Programari empresarial|Alternatives').split('|');
 const label=c=>categories()[codes.indexOf(c)]||c;
 const home=q('#busco-radar-destacado'),portal=q('#portal5'),partner=q('#partner5');
-let rawRows=[],rows=[],error=false,filter='',term='',order='desc',featured=false,current='',busy=false,backTo,limit=9,position=0;
+let rawRows=[],rows=[],error=false,filter='',term='',order='desc',featured=false,current='',busy=false,backTo,position=0;
 const date=s=>s?new Date(s).toLocaleString(lang(),{dateStyle:'medium',timeStyle:'short'}):'';
 const href=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?esc(s):''}catch{return ''}};
 const tools=()=>window.BUSCO_CATALOG||[];
@@ -38,7 +38,7 @@ const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 function results(){
  const list=rows.filter(r=>(!filter||r.category===filter)&&(!featured||r.featured)&&norm([r.title,r.summary,r.body,r.source,...r.tools.map(id=>byId(id)?.name)]).includes(norm(term)));
  if(order==='asc')list.reverse();
- q('#feed5').innerHTML=busy&&!rows.length?'':!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.slice(0,limit).map(item).join('')+'</div>'+(limit<list.length?button('more','',T('Mostrar más','Show more','Mostra’n més')):'');
+ q('#feed5').innerHTML=busy&&!rows.length?'':!rows.length?empty():!list.length?'<p>'+T('Sin coincidencias','No matches','Sense coincidències')+'</p>':'<div class="cards">'+list.map(item).join('')+'</div>';
 }
 function permalink(id){
  const prefix=lang()==='es'?'':lang()+'/';
@@ -55,14 +55,14 @@ function render(){
  }else{
  host.innerHTML='<div class="strip"><div class="signal"><i class="radar-beam"></i></div><div><p class="over">BUSCO / '+T('Noticias','News','Notícies')+'</p><h1>'+(lang()==='en'?'<em>A<span class="radar-i">I</span></em> Radar':'Radar <em><span class="radar-i">I</span>A</em>')+'</h1><p>'+T('Novedades de inteligencia artificial, robótica y herramientas digitales.','News about AI, robotics and digital tools.','Novetats d’intel·ligència artificial, robòtica i eines digitals.')+'</p></div></div><div class="row"><input type="search" id="find5" aria-label="Radar IA" placeholder="'+T('Buscar por herramienta, tema o fuente','Search by tool, topic or source','Cerca per eina, tema o font')+'" value="'+esc(term)+'"><select id="sort5" aria-label="'+T('Orden','Sort','Ordre')+'"><option value="desc">'+T('Más recientes','Newest first','Més recents')+'</option><option value="asc">'+T('Más antiguas','Oldest first','Més antigues')+'</option></select>'+button('featured','','★ '+T('Destacadas','Featured','Destacades'))+'</div><div class="topics">'+['',...codes].map(k=>button('filter',k,k?label(k):T('Todo','All','Tot'))).join('')+'</div><div id="feed5" aria-live="polite"></div>';
  q('#sort5').value=order;q('#sort5').onchange=e=>{order=e.target.value;results()};
- q('#find5').oninput=e=>{term=e.target.value;limit=9;results()};
+ q('#find5').oninput=e=>{term=e.target.value;results()};
  q('[data-r5="featured"]').setAttribute('aria-pressed',featured);
  portal.querySelectorAll('[data-r5="filter"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===filter));results()
  }
 }
 function track(type,action,id){window.BUSCO_TRACK?.(type,{surface:'radar',action:action+(current?'/'+current:''),tool_slug:id})}
 function open(id=''){
- if(!portal.open&&!id){term='';filter='';featured=false;order='desc';limit=9;position=0}
+ if(!portal.open&&!id){term='';filter='';featured=false;order='desc';position=0}
  if(!busy)load();
  if(!portal.open){backTo=document.activeElement;portal.showModal()}
  current=id;render();portal.scrollTop=0;q('#portal5 button').focus({preventScroll:true});track('guide_open',id?'read':'portal')
@@ -77,11 +77,10 @@ for(const el of [home,portal,partner])el.addEventListener('click',e=>{
  if(k==='refresh')return load();
  if(k==='portal'||k==='read'){position=portal.open?portal.scrollTop:0;return open(v)}
  if(k==='list'){open();portal.scrollTop=position;return}
- if(k==='more'){limit+=9;results();return}
  if(k==='filter'||k==='featured'){
   if(k==='filter'){filter=v;portal.querySelectorAll('[data-r5="filter"]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
   else{featured=!featured;b.setAttribute('aria-pressed',featured)}
-  limit=9;results();return
+  results();return
  }
  track('guide_apply',k,v||undefined);portal.close();
  if(k==='tool'&&byId(v))window.buscoShowTool(v,'radar');
